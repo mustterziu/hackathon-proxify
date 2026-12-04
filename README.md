@@ -28,13 +28,27 @@ Or OpenAI:
 OPENAI_API_KEY=... cargo run
 ```
 
-Keys are read at startup and never logged or stored. The **Agent** page shows which provider and model are in use.
+Keys are read at startup and never logged or stored. The top bar shows **AI on**, **AI paused** (the circuit breaker is open) or **AI off**, and the **Agent** page shows which provider and model are in use.
+
+### With and without a key
+
+The plan never needs a model: gaps, path order, time estimates, schedule and progress come from the skill graph and give the same answer every time. A key adds the parts that need reading and writing. The home and Agent pages show this table too.
+
+| | Without a key | With a key |
+|---|---|---|
+| Profile from a bio | Finds skill names and years by keyword | Reads the whole text, judges levels, quotes the evidence |
+| Goal in your own words | Matches skills it recognises | Turns any sentence into skills and target levels |
+| Step guidance | A general plan for the level | Advice built on what you already know |
+| Checks | Self-check: tick what's true | Written questions, graded with feedback |
+| Moving a step | Rule check and a rule-of-thumb opinion | Rule check and an answer to your reason |
+| Path changes | A plain list of what changed | A short note on why |
 
 | Variable | Default | What it does |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | unset | Turns on the agent features with Claude. |
 | `OPENAI_API_KEY` | unset | Turns on the agent features with OpenAI. |
 | `BRIDGE_PROVIDER` | first key found | `anthropic` or `openai`, when both keys are set. |
+| `OPENAI_BASE_URL` | `https://api.openai.com` | Any OpenAI-compatible server: a proxy, Azure, or a local model. |
 | `BRIDGE_MODEL` | `claude-opus-5-5` or `gpt-5-mini` | Model for every agent call, for the chosen provider. |
 | `BRIDGE_ADDR` | `127.0.0.1:3000` | Where the server listens. |
 | `BRIDGE_DB` | `bridge.db` | SQLite file. Created on first run. |
@@ -52,8 +66,8 @@ cargo test
 | Capability | Where to see it |
 |---|---|
 | **Skill profile** | **New learner**: paste a bio and the agent drafts your skills with levels, years and the words it based them on. You review and edit before saving. Or fill the table by hand. |
-| **Gap analysis** | Learner page, **Gap analysis**: what the goal needs, what you have, and why each gap is there ("goal", "needed for Kubernetes"). Take gaps off, put them back, or add your own. |
-| **Learning path with time estimates** | Learner page, **Learning path**: one step per level, prerequisites first, each with minutes. When a related skill transfers, the saving is shown ("−3 h thanks to TypeScript (L4)"). |
+| **Gap analysis** | Learner **Plan** tab, **Gap analysis**: what the goal needs, what you have, and why each gap is there ("goal", "needed for Kubernetes"). Take gaps off, put them back, or add your own. |
+| **Learning path with time estimates** | **Plan** tab, **Learning path**: one step per level, prerequisites first, each with minutes. When a related skill transfers, the saving is shown ("−3 h thanks to TypeScript (L4)"). |
 | **Progress check** | Open a step and click **Check what I know**: three questions written for that step, graded by the agent. Pass two and the step is done with the score as proof. You can also log study time. |
 | **Agent feature** | Every page that uses the model shows an **AI** or **Built-in** badge with the reason. `/agent` shows each call, its attempts, the circuit breaker, and the chaos switch. |
 
@@ -61,7 +75,9 @@ Things worth trying:
 
 - **Move a step earlier.** Bridge checks the hard rules first (you can't put Golang L4 before L1). If the move is allowed, the agent argues for or against it with the actual numbers: what gets pushed back and by how long.
 - **Skip a day.** The demo clock in the top bar moves time forward. The finish date moves, the page says how far behind you are, and suggests a few extra minutes a day for a week. Nothing turns red.
-- **Change the goal.** The path is rebuilt and a "What changed" card explains the difference, including finished work that no longer counts toward the goal.
+- **Manage a learner.** The **Profile & goal** tab holds name, summary, daily minutes, skills and goal, plus **Reset progress** and **Delete learner**. Home cards link straight to it.
+- **Finish sooner.** Under today's step, Bridge offers bigger daily budgets with the date each one reaches.
+- **Change the goal** (Profile & goal tab). The path is rebuilt and a "What changed" card explains the difference, including finished work that no longer counts toward the goal.
 - **Type a goal in your own words**, like "build a CLI tool in Rust". Skills that aren't in the starter graph (Rust is one) are added as custom skills, with transfer from what you know.
 - **Break the model.** On `/agent`, pick timeout, overloaded, garbage or wrong_shape, then use the app. Every feature keeps working on its fallback.
 

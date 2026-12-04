@@ -26,7 +26,7 @@ COMMAND_CHARS = 2500
 
 REDACTIONS = [
     # Secrets first, so nothing below half-matches them.
-    (re.compile(r"sk-ant-[A-Za-z0-9_-]+"), "<secret>"),
+    (re.compile(r"\bsk-[A-Za-z0-9_-]{6,}"), "<secret>"),
     (re.compile(r"\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]+"), "<secret>"),
     (re.compile(r"(?i)(api[_-]?key|token|password)(\s*[=:]\s*)[^\s'\"]{8,}"), r"\1\2<secret>"),
     (re.compile(r"[\w.+*-]+@[\w-]+(?:\.[\w-]+)+"), "<email>"),

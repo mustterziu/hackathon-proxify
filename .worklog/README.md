@@ -15,7 +15,7 @@ git log --oneline -- .worklog/README.md
 | Interface (API, CLI, UI, other) | Server-rendered web UI plus a JSON API |
 | Coding agent(s) and model(s) | Claude Code (cloud sessions) |
 | LLM used in the agent feature | Anthropic Claude via the Messages API, or OpenAI via Chat Completions (provider and model chosen at startup) |
-| Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D10); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph |
+| Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D10); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph; a second LLM provider (D11); a with/without-AI comparison in the UI (D12) |
 
 ## Decisions
 
@@ -28,7 +28,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** Rust.
 - **Why:** LiveView and OTP supervision are a great fit for failure handling, but the toolchain wasn't in my environment and I'd be learning OTP idioms and LiveView at the same time. Rust's `Result` and enums make every LLM failure mode a value the compiler forces me to handle, which is exactly the thing being scored. One `cargo run` also makes it easy for judges to start. Trade-off: slower compile loop and more ceremony around async and shared state.
 - **Agent's role:** I gave the agent the two allowed stacks and the scoring rules and left the pick to it. It chose Rust for the reasons above.
-- **Commits:** see `git log --grep="Decision: D1"`
+- **Commits:** d943b45
 - **Looking back:** _to fill in at the end_
 
 ### D2. Deterministic core, agent on top, never the other way round
@@ -40,7 +40,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). Every agent call returns `Outcome<T>`: the value plus where it came from (agent or fallback, and why).
 - **Why:** The core is testable without a network and always gives an answer. The agent makes that answer personal, but can never leave the user without one. Trade-off: the LLM can't invent structure the graph doesn't have, so custom skills need an explicit path into the graph.
 - **Agent's role:** the agent proposed the split after reading the scoring rules, which name LLM failure handling explicitly. I asked it to aim for a winning entry; it read that as "optimise for what is scored".
-- **Commits:** see `git log --grep="Decision: D2"`
+- **Commits:** d943b45
 - **Looking back:** _to fill in at the end_
 
 ### D3. Parents are prerequisites, and one step is one level
@@ -52,7 +52,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). A goal skill pulls in every ancestor at level 2 (Beginner). The path has one step per missing level, so "Golang 1 → 4" is four steps. Estimates come from a fixed table (2, 6, 15, 30, 60 hours to reach levels 1 to 5), scaled down for child skills because they build on the parent.
 - **Why:** it uses the graph we were given, stays deterministic, and needs no extra data entry. Per-level steps keep each step small enough to check and give progress a fine grain. Trade-off: some parent links are odd as prerequisites (Kotlin's parent is Android), and the hour table is a rough guess, not research.
 - **Agent's role:** the agent proposed per-level steps. The tests it wrote caught two bugs in its own dependency code (level 1 depending on itself, and prerequisites not following a reordered step), which it fixed before the first commit of this code.
-- **Commits:** see `git log --grep="Decision: D3"`
+- **Commits:** 5e3b420
 - **Looking back:** _to fill in at the end_
 
 ### D4. "What you can skip" comes from curated transfer groups
@@ -64,7 +64,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b) for the numbers, with the LLM adding the details on top (D2). Knowing a related skill at level 4 halves the effort for steps up to level 4, and makes levels 1 and 2 "skippable": prove it with a quick check instead of studying.
 - **Why:** siblings in this graph are too mixed to mean anything (JavaScript's children include TypeScript, Jest and JSON). A data file is easy to review and keeps estimates stable between runs. Trade-off: the groups are my judgement and only cover skills in the graph, so custom skills carry their own `related` list.
 - **Agent's role:** the agent drafted the groups and split languages into typed and dynamic groups, so that knowing one language doesn't discount every other one.
-- **Commits:** see `git log --grep="Decision: D4"`
+- **Commits:** 5e3b420
 - **Looking back:** _to fill in at the end_
 
 ### D5. The schedule always starts from today
@@ -76,7 +76,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). A missed day moves the finish date, shown as "behind by N days", with an optional catch-up of a few extra minutes a day for a week. Nothing turns red and nothing needs rescheduling.
 - **Why:** overdue lists punish exactly the people who are already struggling to find time. Recomputing is cheap because the schedule is a pure function. Trade-off: no fixed calendar commitments.
 - **Agent's role:** the agent suggested the baseline comparison so "behind" has a precise meaning.
-- **Commits:** see `git log --grep="Decision: D5"`
+- **Commits:** 5e3b420
 - **Looking back:** _to fill in at the end_
 
 ### D6. One gateway owns every LLM call, with a fixed failure policy
@@ -88,7 +88,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). The policy: a 30 s budget per attempt; one retry for transient errors (429, 5xx, 529, dropped connection); no retry after a timeout, because the learner has already waited; one repair round when the answer doesn't parse or validate, with the validator's message sent back to the model; a circuit breaker that opens after 3 failed calls and tries again after 60 s; then the task's fallback. Every call lands in a journal shown on the status page, and every result carries an `Outcome` source the UI shows as a badge.
 - **Why:** each new feature gets the same guarantees for free, and the gateway is tested once with a scripted client (retry, repair, timeout, breaker open and recovery, refusal, missing key). Trade-off: a little more ceremony per feature, since each needs its own fallback.
 - **Agent's role:** the agent designed the trait and wrote the gateway tests before wiring it into handlers.
-- **Commits:** see `git log --grep="Decision: D6"`
+- **Commits:** daf05ff
 - **Looking back:** _to fill in at the end_
 
 ### D7. A small typed HTTP client instead of an SDK, with structured outputs
@@ -100,7 +100,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** our own client behind the `LlmClient` trait. It requests JSON through the API's structured output format and still validates everything locally, because skill names, levels and list lengths are domain rules the schema can't express. The key is read from `ANTHROPIC_API_KEY`, and `Debug` is hand-written so it can't be logged.
 - **Why:** the surface we need is one endpoint. Owning it means we map every status code and stop reason to an `LlmError` variant ourselves. Trade-off: we track API changes by hand.
 - **Agent's role:** the agent read the current API reference for the request shape and error codes before writing the client.
-- **Commits:** see `git log --grep="Decision: D7"`
+- **Commits:** daf05ff
 - **Looking back:** _to fill in at the end_
 
 ### D8. A chaos switch, so failure handling is shown and not just claimed
@@ -112,7 +112,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** a `Chaos` client wrapper with modes: timeout, 529 overloaded, broken JSON, wrong-shaped JSON. It's switched from the UI or the API and applies to every task.
 - **Why:** each mode exercises a different branch of the gateway (no retry, retry, repair round, validation), and the same wrapper is used in the gateway tests. Trade-off: a debug feature lives in the production binary, clearly labelled.
 - **Agent's role:** the agent proposed this after mapping the scoring rules to what a 3-minute video can show.
-- **Commits:** see `git log --grep="Decision: D8"`
+- **Commits:** daf05ff
 - **Looking back:** _to fill in at the end_
 
 ### D9. One JSON document per learner in SQLite
@@ -124,7 +124,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b), plus a `notes` table caching agent-written step notes. Queries run on tokio's blocking pool behind a small `Store` type, with versioned migrations.
 - **Why:** the domain types already serialise with serde, so storage stays a thin layer and the schema can evolve with `#[serde(default)]`. SQLite gives atomic writes and needs no server for judges. Trade-off: no querying across learners, which nothing needs. Only agent answers are cached, never fallbacks, so the next visit retries the agent.
 - **Agent's role:** the agent proposed the document model after checking that no feature needs cross-learner queries.
-- **Commits:** see `git log --grep="Decision: D9"`
+- **Commits:** e8de98d
 - **Looking back:** _to fill in at the end_
 
 ### D10. Server-rendered pages, with the source of every AI answer on screen
@@ -136,7 +136,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). Pages are plain HTML forms with no JavaScript. Every agent answer carries a badge, "AI" or "Built-in", with the reason on hover, and `/agent` shows the call journal, the breaker and the chaos switch. A demo clock ("Skip a day") shows what a missed day does without waiting a day. The stylesheet is compiled into the binary, so `cargo run` works from any directory.
 - **Why:** templates are checked at compile time, so a renamed field breaks the build instead of a page. The badge makes failure handling visible on every screen, not only on the status page. Trade-off: no live updates; each action is a full page load, which is fast enough here.
 - **Agent's role:** the agent built the pages, then looked at them in a headless browser. That pass caught a weak keyword fallback for bios ("I want to learn Go" read as Go experience), which it fixed with tests.
-- **Commits:** see `git log --grep="Decision: D10"`
+- **Commits:** 10b3fdd
 - **Looking back:** _to fill in at the end_
 
 ### D11. OpenAI as a second provider, behind the same trait
@@ -148,7 +148,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). `OpenAiClient` calls Chat Completions with strict JSON-schema output. The provider is picked at startup: `BRIDGE_PROVIDER`, or whichever key is set, Anthropic first. A 429 for an empty quota maps to a non-retryable error, because retrying can't help; a plain 429 stays a retryable rate limit.
 - **Why:** D2 and D6 put every provider detail behind one trait, so the gateway, the tasks, their validators and fallbacks, and the chaos switch needed no change. The new client is tested against a local stand-in server. Trade-off: two request shapes to keep up to date, and prompts are tuned on one model and only checked on the other.
 - **Agent's role:** I asked for the OpenAI option. The agent checked that every task schema meets strict mode's rules, and made the client drop strict mode for a schema that doesn't, so a future task can't turn into a permanent fallback.
-- **Commits:** see `git log --grep="Decision: D11"`
+- **Commits:** f7aad4e
 - **Looking back:** _to fill in at the end_
 
 ### D12. Learner management in a second tab, and saying plainly what AI adds
@@ -160,7 +160,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). The profile tab holds details, skills, goal, reset progress and delete (each behind a confirm). Home cards link to both tabs. The plan folds finished steps and everything past the next eight, and offers "finish sooner" budgets with their dates. A panel on the home and agent pages compares each feature with and without a key, and the top bar shows AI on, paused or off. A 20-line script shows a "working…" bar when an agent call takes over 400 ms; pages still work without it.
 - **Why:** management sits one click from the learner it belongs to, with no new page type to learn, and the daily screen gets shorter. The comparison is honest about the fallbacks instead of hiding them. Trade-off: this reverses D10's "no JavaScript", for a script that only adds feedback. Model text is still escaped; only backticks become `<code>`.
 - **Agent's role:** the agent walked every page in a headless browser on desktop and phone, with a fake OpenAI server and with no key, and listed the problems. I asked for a way to manage learners that didn't make the app heavier; the agent proposed the tabs.
-- **Commits:** _filled in by the commit that follows this one_
+- **Commits:** b224944
 - **Looking back:** _to fill in at the end_
 
 ## Anything else
