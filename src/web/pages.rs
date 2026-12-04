@@ -7,13 +7,17 @@ use axum::extract::{Path, Query, State};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 
 use super::error::WebError;
-use super::views::*;
+use super::views::{
+    AgentPage, ArguePage, Badge, CallRow, Choice, Chrome, DraftPage, DraftRow, GradedPage,
+    HomePage, LearnerCard, MarkRow, ModeRow, MovePage, QuizPage, StepPage, Tab, initials,
+    learner_page, level_choices, role_choices, skill_names, step_row,
+};
 use crate::agent::chaos::ChaosMode;
 use crate::agent::gateway::BreakerState;
 use crate::agent::tasks::debate::{ArgueOrder, MoveFacts, Verdict};
 use crate::agent::tasks::intake::Intake;
 use crate::agent::tasks::quiz::{GradeAnswers, MakeQuiz};
-use crate::app::{App, AppError, format_minutes};
+use crate::app::{App, AppError, Snapshot, format_minutes};
 use crate::domain::graph::SkillId;
 use crate::domain::level::Level;
 use crate::domain::path::{MoveCheck, StepKey};
@@ -28,6 +32,10 @@ fn render(page: impl Template) -> PageResult {
     Ok(Html(page.render()?).into_response())
 }
 
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "handlers end with `return to(..)`, so it returns what they return"
+)]
 fn to(path: impl AsRef<str>) -> PageResult {
     Ok(Redirect::to(path.as_ref()).into_response())
 }
@@ -71,7 +79,7 @@ pub async fn home(State(app): State<App>) -> PageResult {
         let next = learner.journey.next_step(&snapshot.path);
         learners.push(LearnerCard {
             id: learner.profile.id.to_string(),
-            initials: super::views::initials(&learner.profile.name),
+            initials: initials(&learner.profile.name),
             name: learner.profile.name.clone(),
             goal: snapshot.goal_title.clone(),
             percent: snapshot.stats.percent(),
@@ -245,10 +253,46 @@ pub async fn demo(State(app): State<App>) -> PageResult {
 
 // ---------------------------------------------------------------- dashboard
 
-pub async fn learner(State(app): State<App>, Path(id): Path<ProfileId>) -> PageResult {
+#[derive(serde::Deserialize, Default)]
+pub struct PlanQuery {
+    /// The step that was just finished, to confirm it and name the next one.
+    done: Option<String>,
+}
+
+pub async fn learner(
+    State(app): State<App>,
+    Path(id): Path<ProfileId>,
+    Query(query): Query<PlanQuery>,
+) -> PageResult {
     let learner = app.learner(id).await?;
     let snapshot = app.snapshot(&learner)?;
-    render(learner_page(&app, &learner, &snapshot, Tab::Plan, false))
+    let mut page = learner_page(&app, &learner, &snapshot, Tab::Plan, false);
+    let finished = query
+        .done
+        .and_then(|k| k.parse::<StepKey>().ok())
+        .filter(|k| learner.journey.is_done(*k) && snapshot.path.get(*k).is_some());
+    if let Some(key) = finished {
+        page.done_notice = match next_up(&learner, &snapshot) {
+            Some((_, next)) => format!("{} is done. Next up: {next}.", snapshot.step_label(key)),
+            None => format!(
+                "{} is done. That was the last step.",
+                snapshot.step_label(key)
+            ),
+        };
+    }
+    render(page)
+}
+
+/// The next open step on the path, as (key, label).
+fn next_up(learner: &Learner, snapshot: &Snapshot) -> Option<(String, String)> {
+    learner
+        .journey
+        .next_step(&snapshot.path)
+        .map(|s| (s.key.to_string(), snapshot.step_label(s.key)))
+}
+
+fn to_done(id: ProfileId, key: StepKey) -> PageResult {
+    to(format!("/learners/{id}?done={key}"))
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -482,6 +526,7 @@ async fn step_context(app: &App, id: ProfileId, key: StepKey) -> Result<StepCont
 #[derive(serde::Deserialize, Default)]
 pub struct StepQuery {
     unchecked: Option<String>,
+    compare: Option<String>,
 }
 
 pub async fn step(
@@ -491,9 +536,15 @@ pub async fn step(
 ) -> PageResult {
     let ctx = step_context(&app, id, key).await?;
     let (learner, snapshot) = (&ctx.learner, &ctx.snapshot);
-    let step = snapshot.path.get(key).expect("checked in step_context");
+    let step = snapshot.path.get(key).ok_or(AppError::NotFound)?;
     let next = learner.journey.next_step(&snapshot.path).map(|s| s.key);
     let note = app.step_note(learner, snapshot, key).await?;
+    // Side by side with what the same step says without a model.
+    let built_in = if query.compare.is_some() && note.source.is_agent() {
+        Some(crate::app::built_in_note(learner, snapshot, key)?)
+    } else {
+        None
+    };
     let graph = &snapshot.graph;
     let steps = &snapshot.path.steps;
     let at = steps.iter().position(|s| s.key == key).unwrap_or(0);
@@ -505,10 +556,12 @@ pub async fn step(
         prev: neighbour(at.checked_sub(1)),
         after: neighbour(Some(at + 1)),
         unchecked: query.unchecked.is_some(),
+        can_compare: note.source.is_agent(),
+        built_in,
         chrome: Chrome::new(&app, format!("/learners/{id}/steps/{key}")),
         learner_id: id.to_string(),
         learner_name: learner.profile.name.clone(),
-        step: step_row(snapshot, learner, key, next).expect("step exists"),
+        step: step_row(snapshot, learner, key, next).ok_or(AppError::NotFound)?,
         can_do: key.level.can_do().to_owned(),
         full: format_minutes(step.full_minutes),
         transfer: step
@@ -554,7 +607,7 @@ pub async fn complete(
         Ok(())
     })
     .await?;
-    back(id)
+    to_done(id, key)
 }
 
 pub async fn reopen(
@@ -624,7 +677,7 @@ pub async fn answers(
                 Ok(())
             })
             .await?;
-            return back(id);
+            return to_done(id, key);
         }
         return to(format!("/learners/{id}/steps/{key}?unchecked=1"));
     }
@@ -644,18 +697,22 @@ pub async fn answers(
     let grading = outcome.value;
     let graded = outcome.source.is_agent();
     let passed = graded && grading.passed();
+    let mut next = None;
     if passed {
         let evidence = Evidence::Quiz {
             correct: u8::try_from(grading.correct()).unwrap_or(u8::MAX),
             total: u8::try_from(grading.marks.len()).unwrap_or(u8::MAX),
         };
-        app.save_progress(id, |l| {
-            l.journey.complete(key, evidence, today);
-            Ok(())
-        })
-        .await?;
+        let learner = app
+            .save_progress(id, |l| {
+                l.journey.complete(key, evidence, today);
+                Ok(())
+            })
+            .await?;
+        next = next_up(&learner, &app.snapshot(&learner)?);
     }
     render(GradedPage {
+        next,
         chrome: Chrome::new(&app, format!("/learners/{id}/steps/{key}")),
         learner_id: id.to_string(),
         key: key.to_string(),
@@ -718,6 +775,20 @@ pub async fn move_form(
 }
 
 /// Agent feature: argue about the order. Hard rules first, then opinion.
+/// "Pushes back 3 steps by 2 h. 4 later steps need it."
+fn facts_line(facts: &MoveFacts) -> String {
+    let s = |n: usize| if n == 1 { "" } else { "s" };
+    format!(
+        "Pushes back {} step{} by {}. {} later step{} need{} it.",
+        facts.pushed_back.len(),
+        s(facts.pushed_back.len()),
+        format_minutes(facts.delay_minutes),
+        facts.unlocks,
+        s(facts.unlocks),
+        if facts.unlocks == 1 { "s" } else { "" },
+    )
+}
+
 pub async fn argue(
     State(app): State<App>,
     Path((id, key)): Path<(ProfileId, StepKey)>,
@@ -770,7 +841,7 @@ pub async fn argue(
         } => (pushed_back, delay_minutes, unlocks),
     };
 
-    let step = snapshot.path.get(key).expect("checked in step_context");
+    let step = snapshot.path.get(key).ok_or(AppError::NotFound)?;
     let facts = MoveFacts {
         moving: snapshot.step_label(key),
         moving_is_goal_skill: step.for_goal,
@@ -784,19 +855,7 @@ pub async fn argue(
         delay_sessions: days_for(delay_minutes, ctx.learner.profile.minutes_per_day),
         unlocks,
     };
-    let facts_line = format!(
-        "Pushes back {} step{} by {}. {} later step{} need{} it.",
-        facts.pushed_back.len(),
-        if facts.pushed_back.len() == 1 {
-            ""
-        } else {
-            "s"
-        },
-        format_minutes(delay_minutes),
-        unlocks,
-        if unlocks == 1 { "" } else { "s" },
-        if unlocks == 1 { "s" } else { "" },
-    );
+    let facts_line = facts_line(&facts);
     let order: Vec<String> = snapshot
         .path
         .steps

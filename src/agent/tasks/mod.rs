@@ -37,8 +37,8 @@ pub(crate) fn clip(text: &str, max: usize) -> String {
 /// Cleans a list of short strings: trims, drops empties, caps length and count.
 pub(crate) fn clean_list(items: Vec<String>, max_items: usize, max_len: usize) -> Vec<String> {
     items
-        .iter()
-        .map(|s| clip(s, max_len))
+        .into_iter()
+        .map(|s| clip(&s, max_len))
         .filter(|s| !s.is_empty())
         .take(max_items)
         .collect()
@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn clean_list_drops_empties_and_caps() {
-        let items = vec![" a ".into(), "".into(), "b".into(), "c".into()];
+        let items = vec![" a ".into(), String::new(), "b".into(), "c".into()];
         assert_eq!(clean_list(items, 2, 10), ["a", "b"]);
     }
 }

@@ -100,10 +100,8 @@ pub fn schedule(
     }
 
     let pace = match journey.baseline_finish {
-        Some(baseline) if finish > baseline => {
-            Pace::Behind((finish - baseline).whole_days() as u32)
-        }
-        Some(baseline) if finish < baseline => Pace::Ahead((baseline - finish).whole_days() as u32),
+        Some(baseline) if finish > baseline => Pace::Behind(whole_days(finish - baseline)),
+        Some(baseline) if finish < baseline => Pace::Ahead(whole_days(baseline - finish)),
         _ => Pace::OnTrack,
     };
     let catch_up_minutes = match pace {
@@ -142,6 +140,11 @@ pub fn add_days(date: Date, days: u32) -> Date {
         .unwrap_or(date)
 }
 
+/// Days in a positive span, saturating rather than wrapping.
+fn whole_days(span: time::Duration) -> u32 {
+    u32::try_from(span.whole_days()).unwrap_or(u32::MAX)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,7 +161,7 @@ mod tests {
                 .enumerate()
                 .map(|(i, m)| Step {
                     key: StepKey {
-                        skill: SkillId(i as u32 + 1),
+                        skill: SkillId(u32::try_from(i).unwrap() + 1),
                         level: Level::AWARE,
                     },
                     minutes: *m,

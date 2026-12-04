@@ -176,7 +176,7 @@ impl Journey {
     /// Whole days between the last activity and `today`, not counting either.
     pub fn missed_days(&self, today: Date) -> u32 {
         self.last_active().map_or(0, |last| {
-            (today - last).whole_days().saturating_sub(1).max(0) as u32
+            u32::try_from((today - last).whole_days().saturating_sub(1)).unwrap_or(0)
         })
     }
 

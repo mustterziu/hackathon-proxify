@@ -86,6 +86,10 @@ impl ChaosSwitch {
         ChaosMode::ALL[usize::from(self.0.load(Ordering::Relaxed))]
     }
 
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "ALL has a handful of modes, far below u8::MAX"
+    )]
     pub fn set(&self, mode: ChaosMode) {
         let index = ChaosMode::ALL
             .iter()

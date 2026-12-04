@@ -508,3 +508,51 @@ async fn backticks_in_model_text_become_code_and_stay_escaped() {
     assert!(quiz.contains("&lt;b&gt;not&lt;/b&gt;"));
     assert!(!quiz.contains("<b>not</b>"));
 }
+
+#[tokio::test]
+async fn the_step_page_compares_the_ai_note_with_the_built_in_one() {
+    let app = app_with(Arc::new(good_model()), ChaosSwitch::default());
+    let learner = demo(&app).await;
+    let (_, page) = get(&app, &learner).await;
+    let step = format!("{learner}/steps/{}", first_step(&page));
+
+    let (_, plain) = get(&app, &step).await;
+    assert!(plain.contains("Compare with the built-in answer"));
+
+    let (status, both) = get(&app, &format!("{step}?compare=1")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(both.contains("Same step, with and without AI"));
+    // The model's note and the fallback, on one page.
+    assert!(both.contains("Interfaces are satisfied implicitly"));
+    assert!(both.contains("Without a model"));
+}
+
+#[tokio::test]
+async fn finishing_a_step_says_what_comes_next() {
+    let app = app_with(Arc::new(good_model()), ChaosSwitch::default());
+    let learner = demo(&app).await;
+    let (_, page) = get(&app, &learner).await;
+    let key = first_step(&page);
+
+    // Marked done by hand: the plan confirms it and names the next step.
+    let (status, _, location) =
+        post_form(&app, &format!("{learner}/steps/{key}/complete"), "").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    let location = location.unwrap();
+    assert!(location.ends_with(&format!("?done={key}")));
+    let (_, plan) = get(&app, &location).await;
+    assert!(plan.contains("is done. Next up:"));
+
+    // Passed with a graded check: the result page links the next step.
+    let next = first_step(&plan);
+    let step = format!("{learner}/steps/{next}");
+    let form =
+        "graded=true&question=Q1%3F&answer=a&question=Q2%3F&answer=b&question=Q3%3F&answer=c";
+    let (_, graded, _) = post_form(&app, &format!("{step}/answers"), form).await;
+    assert!(graded.contains("Next up:"));
+
+    // A made-up key in the query is ignored, not an error.
+    let (status, plan) = get(&app, &format!("{learner}?done=999-9")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!plan.contains("is done."));
+}

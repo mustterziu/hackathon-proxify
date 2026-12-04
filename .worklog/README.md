@@ -15,7 +15,7 @@ git log --oneline -- .worklog/README.md
 | Interface (API, CLI, UI, other) | Server-rendered web UI plus a JSON API |
 | Coding agent(s) and model(s) | Claude Code (cloud sessions) |
 | LLM used in the agent feature | Anthropic Claude via the Messages API, or OpenAI via Chat Completions (provider and model chosen at startup) |
-| Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D10); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph; a second LLM provider (D11); a with/without-AI comparison in the UI (D12) |
+| Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D10); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph; a second LLM provider (D11); a with/without-AI table (D12) and side-by-side view on each step (D14); finish-sooner budgets; learner management |
 
 ## Decisions
 
@@ -161,6 +161,30 @@ git log --oneline -- .worklog/README.md
 - **Why:** management sits one click from the learner it belongs to, with no new page type to learn, and the daily screen gets shorter. The comparison is honest about the fallbacks instead of hiding them. Trade-off: this reverses D10's "no JavaScript", for a script that only adds feedback. Model text is still escaped; only backticks become `<code>`.
 - **Agent's role:** the agent walked every page in a headless browser on desktop and phone, with a fake OpenAI server and with no key, and listed the problems. I asked for a way to manage learners that didn't make the app heavier; the agent proposed the tabs.
 - **Commits:** b224944
+- **Looking back:** _to fill in at the end_
+
+### D13. Clippy's pedantic lints on, with reasons in the code
+
+- **When:** day 1, final audit against the judging rules
+- **Area:** tooling, code quality
+- **Context:** Judges score how idiomatic the code is. Default clippy was clean, but the pedantic group found 133 warnings, mostly `as` casts that could truncate and missing `#[must_use]`.
+- **Options considered:** (a) default clippy only; (b) pedantic as warnings, allowing whole lints in `Cargo.toml`; (c) pedantic, with crate-wide allows only for four lints that don't fit an app, and `#[expect(..., reason)]` on single items.
+- **Choice:** (c). `unsafe` is forbidden. Casts became `try_from` or saturating helpers; the few safe casts say why next to the code. `learner_page` went from 218 lines to helpers. CI also builds the docs with warnings as errors.
+- **Why:** `#[expect]` fails the build once the reason no longer applies, so an exception can't quietly outlive its cause. Trade-off: some ceremony around casts that were in practice safe.
+- **Agent's role:** I asked for a final audit against the scoring rules. The agent measured the pedantic warnings, proposed (c), and wrote the convention into `CLAUDE.md` so later sessions keep it.
+- **Commits:** _filled in by the next commit_
+- **Looking back:** _to fill in at the end_
+
+### D14. Show the AI and the built-in answer side by side
+
+- **When:** day 1, final audit
+- **Area:** agent feature, interface
+- **Context:** The brief asks to show how the LLM changes the experience. Badges said where an answer came from, but not what was different.
+- **Options considered:** (a) describe the difference in the README; (b) a toggle on the step page that renders the fallback for the same step next to the model's note.
+- **Choice:** (b). The step note's fallback is built from the same inputs as the prompt, so the comparison is fair and costs no extra model call. After a step is done, Bridge now says what comes next, on the plan and on the result page.
+- **Why:** one screen in the video shows the agent's value directly. Trade-off: one more query parameter on the step page.
+- **Agent's role:** the agent proposed it while mapping each scoring criterion to a screen, and checked both views in a browser.
+- **Commits:** _filled in by the next commit_
 - **Looking back:** _to fill in at the end_
 
 ## Anything else

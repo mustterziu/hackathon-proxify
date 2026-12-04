@@ -37,6 +37,7 @@ impl Level {
 
     /// Clamps any number into the valid range. Used for untrusted input such
     /// as LLM output, where a 7 should become a 5 rather than an error.
+    #[expect(clippy::cast_sign_loss, reason = "clamped to 1..=5 first")]
     pub fn saturating(value: i64) -> Self {
         Level(value.clamp(1, 5) as u8)
     }

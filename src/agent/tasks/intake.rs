@@ -211,7 +211,7 @@ mod tests {
                     name: "COBOL".into(),
                     level: 3,
                     years: 1.0,
-                    evidence: "".into(),
+                    evidence: String::new(),
                 },
             ],
             goal_hint: String::new(),
@@ -220,7 +220,7 @@ mod tests {
         assert_eq!(clean.skills.len(), 1);
         assert_eq!(clean.skills[0].name, "React.js");
         assert_eq!(clean.skills[0].level, 5);
-        assert_eq!(clean.skills[0].years, 0.0);
+        assert!(clean.skills[0].years.abs() < f32::EPSILON);
     }
 
     #[test]
@@ -247,7 +247,7 @@ mod tests {
         let draft = task(&graph).fallback();
         let names: Vec<_> = draft.skills.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["TypeScript", "React.js"]);
-        assert_eq!(draft.skills[1].years, 3.0);
+        assert!((draft.skills[1].years - 3.0).abs() < f32::EPSILON);
     }
 
     #[test]

@@ -247,6 +247,11 @@ fn depth_factor(depth: usize) -> f64 {
     }
 }
 
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "estimates are positive and a few thousand minutes at most"
+)]
 fn round_minutes(minutes: f64) -> u32 {
     let rounded = ((minutes / 5.0).round() * 5.0) as u32;
     rounded.max(15)

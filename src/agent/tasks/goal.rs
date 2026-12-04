@@ -105,32 +105,30 @@ impl AgentTask for ParseGoal<'_> {
             }
             let level = Level::saturating(i64::from(target.level)).get();
             let why = clip(&target.why, 160);
-            match self.graph.find(name) {
-                Some(id) => targets.push(GoalTarget {
+            if let Some(id) = self.graph.find(name) {
+                targets.push(GoalTarget {
                     name: self.graph.name(id).to_owned(),
                     level,
                     why,
                     parent: String::new(),
                     related: Vec::new(),
-                }),
-                None => {
-                    if new_skills == MAX_NEW_SKILLS {
-                        return Err(format!(
-                            "too many skills outside the list (at most {MAX_NEW_SKILLS})"
-                        ));
-                    }
-                    new_skills += 1;
-                    let known =
-                        |n: &String| self.graph.find(n).map(|id| self.graph.name(id).to_owned());
-                    targets.push(GoalTarget {
-                        name: clip(name, 40),
-                        level,
-                        why,
-                        parent: known(&target.parent).unwrap_or_default(),
-                        related: target.related.iter().filter_map(known).take(4).collect(),
-                    });
-                }
+                });
+                continue;
             }
+            if new_skills == MAX_NEW_SKILLS {
+                return Err(format!(
+                    "too many skills outside the list (at most {MAX_NEW_SKILLS})"
+                ));
+            }
+            new_skills += 1;
+            let known = |n: &String| self.graph.find(n).map(|id| self.graph.name(id).to_owned());
+            targets.push(GoalTarget {
+                name: clip(name, 40),
+                level,
+                why,
+                parent: known(&target.parent).unwrap_or_default(),
+                related: target.related.iter().filter_map(known).take(4).collect(),
+            });
         }
         if targets.is_empty() {
             return Err("the goal needs at least one target skill".into());

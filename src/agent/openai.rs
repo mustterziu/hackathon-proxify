@@ -28,7 +28,7 @@ impl fmt::Debug for OpenAiClient {
             .field("model", &self.model)
             .field("base_url", &self.base_url)
             .field("api_key", &"<redacted>")
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -36,7 +36,7 @@ impl OpenAiClient {
     pub fn new(api_key: String, model: String) -> Result<Self, reqwest::Error> {
         let http = reqwest::Client::builder()
             // A hard ceiling. The agent gateway applies its own, shorter budget.
-            .timeout(Duration::from_secs(120))
+            .timeout(Duration::from_mins(2))
             .connect_timeout(Duration::from_secs(10))
             .build()?;
         Ok(Self {
@@ -47,6 +47,7 @@ impl OpenAiClient {
         })
     }
 
+    #[must_use]
     pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {
         self.base_url = base_url.into();
         self

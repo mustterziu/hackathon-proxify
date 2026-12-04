@@ -58,7 +58,8 @@ fn number(word: &str) -> Option<f32> {
         NUMBER_WORDS
             .iter()
             .position(|w| *w == word)
-            .map(|i| (i + 1) as f32)
+            .and_then(|i| u8::try_from(i + 1).ok())
+            .map(f32::from)
     })
 }
 

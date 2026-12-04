@@ -2,15 +2,18 @@
 //! only loop and print.
 
 use askama::Template;
+use time::Date;
 
 use crate::agent::chaos::ChaosMode;
 use crate::agent::gateway::{BreakerState, CallRecord, Source};
 use crate::agent::tasks::step_note::StepNote;
 use crate::app::{App, Snapshot, format_date, format_minutes};
 use crate::domain::gap::GapReason;
+use crate::domain::graph::SkillGraph;
 use crate::domain::level::Level;
 use crate::domain::path::StepKey;
-use crate::domain::progress::Evidence;
+use crate::domain::profile::Profile;
+use crate::domain::progress::{Evidence, Journey};
 use crate::domain::schedule::Pace;
 use crate::store::Learner;
 
@@ -179,6 +182,10 @@ pub struct GapRow {
     pub added: bool,
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "a view model: each flag picks one CSS class or tag in the template"
+)]
 pub struct StepRow {
     pub key: String,
     pub skill: String,
@@ -228,6 +235,8 @@ pub struct LearnerPage {
     pub chrome: Chrome,
     pub tab: Tab,
     pub just_saved: bool,
+    /// "Golang L1 is done. Next up: Golang L2." Set by the handler.
+    pub done_notice: String,
     pub initials: String,
     pub created: String,
     pub faster: Vec<FinishOption>,
@@ -344,78 +353,12 @@ pub fn learner_page(
     let today = app.clock.today();
     let next = journey.next_step(&snapshot.path).map(|s| s.key);
 
-    let mut skills: Vec<_> = profile.skills.iter().collect();
-    skills.sort_by(|a, b| {
-        b.1.level
-            .cmp(&a.1.level)
-            .then_with(|| graph.name(*a.0).cmp(graph.name(*b.0)))
-    });
-    let skills = skills
-        .into_iter()
-        .map(|(id, exp)| {
-            let effective = journey.effective_level(*id, Some(exp.level));
-            SkillRow {
-                id: id.0,
-                name: graph.name(*id).to_owned(),
-                level: exp.level.to_string(),
-                years: if exp.years > 0.0 {
-                    format!("{} y", exp.years)
-                } else {
-                    String::new()
-                },
-                raised: effective
-                    .filter(|l| *l > exp.level)
-                    .map(|l| format!("now L{} via Bridge", l.get()))
-                    .unwrap_or_default(),
-            }
-        })
-        .collect();
+    let skills = skill_rows(profile, journey, graph);
 
-    let gaps = snapshot
-        .gaps
-        .gaps
-        .iter()
-        .map(|g| {
-            let why: Vec<String> = g
-                .reasons
-                .iter()
-                .map(|r| match r {
-                    GapReason::Goal => "goal".to_owned(),
-                    GapReason::PrerequisiteOf(s) => format!("needed for {}", graph.name(*s)),
-                    GapReason::AddedByYou => "added by you".to_owned(),
-                })
-                .collect();
-            let reached = journey.effective_level(g.skill, g.current);
-            GapRow {
-                id: g.skill.0,
-                name: graph.name(g.skill).to_owned(),
-                from: g
-                    .current
-                    .map_or_else(|| "none".to_owned(), |l| format!("L{}", l.get())),
-                to: format!("L{}", g.required.get()),
-                why: why.join(", "),
-                progress: reached
-                    .filter(|l| Some(*l) > g.current)
-                    .map(|l| format!("L{} reached", l.get()))
-                    .unwrap_or_default(),
-                added: g.reasons.contains(&GapReason::AddedByYou),
-            }
-        })
-        .collect();
+    let gaps = gap_rows(snapshot, journey);
 
-    let met = snapshot
-        .gaps
-        .met
-        .iter()
-        .map(|(req, have)| {
-            format!(
-                "{} (you L{}, needs L{})",
-                graph.name(req.skill),
-                have.get(),
-                req.level.get()
-            )
-        })
-        .collect();
+    let met = met_rows(snapshot);
+
     let removed = snapshot
         .gaps
         .removed
@@ -451,66 +394,11 @@ pub fn learner_page(
         .catch_up_minutes
         .map(|m| format!("Add {m} min a day for a week to get back on track."))
         .unwrap_or_default();
-    let sessions = schedule
-        .upcoming
-        .iter()
-        .map(|s| SessionRow {
-            day: match (s.on - today).whole_days() {
-                0 => "Today".to_owned(),
-                1 => "Tomorrow".to_owned(),
-                _ => format_date(s.on),
-            },
-            items: s
-                .items
-                .iter()
-                .map(|i| {
-                    format!(
-                        "{} · {}",
-                        snapshot.step_label(i.step),
-                        format_minutes(i.minutes)
-                    )
-                })
-                .collect(),
-        })
-        .collect();
+    let sessions = session_rows(snapshot, today);
 
-    // A few bigger daily budgets, and how much sooner each one finishes.
-    let faster = [30u16, 45, 60, 90]
-        .into_iter()
-        .filter(|m| *m > profile.minutes_per_day)
-        .take(2)
-        .filter_map(|m| {
-            let finish = crate::domain::schedule::finish_date(&snapshot.path, journey, m, today);
-            let days = (schedule.finish - finish).whole_days();
-            (days > 0).then(|| FinishOption {
-                minutes: m,
-                finish: format_date(finish),
-                sooner: format!("{days} day{} sooner", if days == 1 { "" } else { "s" }),
-            })
-        })
-        .collect();
+    let faster = finish_options(snapshot, journey, profile.minutes_per_day, today);
 
-    let change = journey.last_change.as_ref().map(|c| {
-        let label = |k: &StepKey| snapshot.step_label(*k);
-        ChangeView {
-            when: format_date(c.on),
-            cause: c.cause.clone(),
-            note: c.note.clone(),
-            badge: Badge {
-                class: if c.note_by_agent { "ai" } else { "fallback" },
-                label: if c.note_by_agent { "AI" } else { "Built-in" },
-                detail: c.note_source.clone(),
-            },
-            added: c.diff.added.iter().map(label).collect(),
-            dropped: c.diff.dropped.iter().map(label).collect(),
-            kept_done: c.diff.done_but_dropped.iter().map(label).collect(),
-            time: format!(
-                "{} → {}",
-                format_minutes(c.diff.minutes_before),
-                format_minutes(c.diff.minutes_after)
-            ),
-        }
-    });
+    let change = change_view(snapshot, journey);
 
     let (goal_kind, role_id) = match &profile.goal {
         crate::domain::profile::Goal::Role { role_id } => ("role", role_id.as_str()),
@@ -528,6 +416,7 @@ pub fn learner_page(
         ),
         tab,
         just_saved,
+        done_notice: String::new(),
         initials: initials(&profile.name),
         created: format_date(profile.created_at.date()),
         faster,
@@ -567,6 +456,160 @@ pub fn learner_page(
     }
 }
 
+fn skill_rows(profile: &Profile, journey: &Journey, graph: &SkillGraph) -> Vec<SkillRow> {
+    let mut skills: Vec<_> = profile.skills.iter().collect();
+    skills.sort_by(|a, b| {
+        b.1.level
+            .cmp(&a.1.level)
+            .then_with(|| graph.name(*a.0).cmp(graph.name(*b.0)))
+    });
+    skills
+        .into_iter()
+        .map(|(id, exp)| {
+            let effective = journey.effective_level(*id, Some(exp.level));
+            SkillRow {
+                id: id.0,
+                name: graph.name(*id).to_owned(),
+                level: exp.level.to_string(),
+                years: if exp.years > 0.0 {
+                    format!("{} y", exp.years)
+                } else {
+                    String::new()
+                },
+                raised: effective
+                    .filter(|l| *l > exp.level)
+                    .map(|l| format!("now L{} via Bridge", l.get()))
+                    .unwrap_or_default(),
+            }
+        })
+        .collect()
+}
+
+fn gap_rows(snapshot: &Snapshot, journey: &Journey) -> Vec<GapRow> {
+    let graph = &snapshot.graph;
+    snapshot
+        .gaps
+        .gaps
+        .iter()
+        .map(|g| {
+            let why: Vec<String> = g
+                .reasons
+                .iter()
+                .map(|r| match r {
+                    GapReason::Goal => "goal".to_owned(),
+                    GapReason::PrerequisiteOf(s) => format!("needed for {}", graph.name(*s)),
+                    GapReason::AddedByYou => "added by you".to_owned(),
+                })
+                .collect();
+            let reached = journey.effective_level(g.skill, g.current);
+            GapRow {
+                id: g.skill.0,
+                name: graph.name(g.skill).to_owned(),
+                from: g
+                    .current
+                    .map_or_else(|| "none".to_owned(), |l| format!("L{}", l.get())),
+                to: format!("L{}", g.required.get()),
+                why: why.join(", "),
+                progress: reached
+                    .filter(|l| Some(*l) > g.current)
+                    .map(|l| format!("L{} reached", l.get()))
+                    .unwrap_or_default(),
+                added: g.reasons.contains(&GapReason::AddedByYou),
+            }
+        })
+        .collect()
+}
+
+fn met_rows(snapshot: &Snapshot) -> Vec<String> {
+    let graph = &snapshot.graph;
+    snapshot
+        .gaps
+        .met
+        .iter()
+        .map(|(req, have)| {
+            format!(
+                "{} (you L{}, needs L{})",
+                graph.name(req.skill),
+                have.get(),
+                req.level.get()
+            )
+        })
+        .collect()
+}
+
+fn session_rows(snapshot: &Snapshot, today: Date) -> Vec<SessionRow> {
+    let schedule = &snapshot.schedule;
+    schedule
+        .upcoming
+        .iter()
+        .map(|s| SessionRow {
+            day: match (s.on - today).whole_days() {
+                0 => "Today".to_owned(),
+                1 => "Tomorrow".to_owned(),
+                _ => format_date(s.on),
+            },
+            items: s
+                .items
+                .iter()
+                .map(|i| {
+                    format!(
+                        "{} · {}",
+                        snapshot.step_label(i.step),
+                        format_minutes(i.minutes)
+                    )
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+fn finish_options(
+    snapshot: &Snapshot,
+    journey: &Journey,
+    minutes_per_day: u16,
+    today: Date,
+) -> Vec<FinishOption> {
+    let schedule = &snapshot.schedule;
+    [30u16, 45, 60, 90]
+        .into_iter()
+        .filter(|m| *m > minutes_per_day)
+        .take(2)
+        .filter_map(|m| {
+            let finish = crate::domain::schedule::finish_date(&snapshot.path, journey, m, today);
+            let days = (schedule.finish - finish).whole_days();
+            (days > 0).then(|| FinishOption {
+                minutes: m,
+                finish: format_date(finish),
+                sooner: format!("{days} day{} sooner", if days == 1 { "" } else { "s" }),
+            })
+        })
+        .collect()
+}
+
+fn change_view(snapshot: &Snapshot, journey: &Journey) -> Option<ChangeView> {
+    journey.last_change.as_ref().map(|c| {
+        let label = |k: &StepKey| snapshot.step_label(*k);
+        ChangeView {
+            when: format_date(c.on),
+            cause: c.cause.clone(),
+            note: c.note.clone(),
+            badge: Badge {
+                class: if c.note_by_agent { "ai" } else { "fallback" },
+                label: if c.note_by_agent { "AI" } else { "Built-in" },
+                detail: c.note_source.clone(),
+            },
+            added: c.diff.added.iter().map(label).collect(),
+            dropped: c.diff.dropped.iter().map(label).collect(),
+            kept_done: c.diff.done_but_dropped.iter().map(label).collect(),
+            time: format!(
+                "{} → {}",
+                format_minutes(c.diff.minutes_before),
+                format_minutes(c.diff.minutes_after)
+            ),
+        }
+    })
+}
+
 fn plural(n: u32) -> &'static str {
     if n == 1 { "" } else { "s" }
 }
@@ -593,6 +636,10 @@ pub struct StepPage {
     pub after: Option<(String, String)>,
     /// The self-check came back with statements unticked.
     pub unchecked: bool,
+    /// The note came from the model, so there is something to compare.
+    pub can_compare: bool,
+    /// The built-in note for the same step, when comparing.
+    pub built_in: Option<StepNote>,
 }
 
 #[derive(Template)]
@@ -618,6 +665,8 @@ pub struct MarkRow {
 #[template(path = "graded.html")]
 pub struct GradedPage {
     pub chrome: Chrome,
+    /// After a pass, the next open step as (key, label).
+    pub next: Option<(String, String)>,
     pub learner_id: String,
     pub key: String,
     pub title: String,

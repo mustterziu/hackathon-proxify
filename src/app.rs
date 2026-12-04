@@ -8,7 +8,7 @@ use time::{Date, Duration, OffsetDateTime};
 
 use crate::agent::Agent;
 use crate::agent::chaos::ChaosSwitch;
-use crate::agent::gateway::Outcome;
+use crate::agent::gateway::{AgentTask, Outcome};
 use crate::agent::tasks::goal::{GoalDraft, ParseGoal};
 use crate::agent::tasks::replan::ExplainReplan;
 use crate::agent::tasks::step_note::{ExplainStep, StepNote, TransferContext};
@@ -18,7 +18,7 @@ use crate::domain::graph::{GraphError, SkillGraph, SkillId};
 use crate::domain::level::Level;
 use crate::domain::path::{self, LearningPath, PlanInput, StepKey};
 use crate::domain::profile::{Goal, Profile, ProfileId};
-use crate::domain::progress::{PathChange, Stats, diff_paths};
+use crate::domain::progress::{Journey, PathChange, Stats, diff_paths};
 use crate::domain::schedule::{self, Schedule};
 use crate::store::{Learner, Store, StoreError};
 
@@ -124,7 +124,7 @@ impl App {
     pub async fn create(&self, profile: Profile) -> Result<Learner, AppError> {
         let mut learner = Learner {
             profile,
-            journey: Default::default(),
+            journey: Journey::default(),
         };
         let snapshot = self.snapshot(&learner)?;
         learner.journey.baseline_finish = Some(snapshot.schedule.finish);
@@ -213,21 +213,7 @@ impl App {
         {
             return Ok(cached);
         }
-        let step = snapshot.path.get(key).ok_or(AppError::NotFound)?;
-        let graph = &snapshot.graph;
-        let task = ExplainStep {
-            skill: graph.name(key.skill).to_owned(),
-            level: key.level,
-            minutes: step.minutes,
-            session_minutes: learner.profile.minutes_per_day,
-            transfer: step.transfer.as_ref().map(|t| TransferContext {
-                from: graph.name(t.from).to_owned(),
-                from_level: t.from_level,
-                group: t.group.clone(),
-                carries_over: t.carries_over.clone(),
-            }),
-            known: strongest_skills(&learner.profile, graph, 6),
-        };
+        let task = explain_task(learner, snapshot, key)?;
         let outcome = self.agent.run(&task).await;
         if outcome.source.is_agent() {
             self.store.put_note(cache_key, &outcome).await?;
@@ -258,18 +244,15 @@ impl App {
         let mut targets = Vec::new();
         for target in &outcome.value.targets {
             let level = Level::saturating(i64::from(target.level));
-            let skill = match graph.find(&target.name) {
-                Some(id) => id,
-                None => {
-                    let parent = graph.find(&target.parent);
-                    let related = target
-                        .related
-                        .iter()
-                        .filter_map(|r| graph.find(r))
-                        .collect();
-                    profile.add_custom_skill(&target.name, parent, related)
-                }
-            };
+            let skill = graph.find(&target.name).unwrap_or_else(|| {
+                let parent = graph.find(&target.parent);
+                let related = target
+                    .related
+                    .iter()
+                    .filter_map(|r| graph.find(r))
+                    .collect();
+                profile.add_custom_skill(&target.name, parent, related)
+            });
             targets.push(Requirement { skill, level });
         }
         profile.goal = match targets.as_slice() {
@@ -327,6 +310,38 @@ pub fn format_minutes(minutes: u32) -> String {
         (h, 0) => format!("{h} h"),
         (h, m) => format!("{h} h {m} min"),
     }
+}
+
+fn explain_task(
+    learner: &Learner,
+    snapshot: &Snapshot,
+    key: StepKey,
+) -> Result<ExplainStep, AppError> {
+    let step = snapshot.path.get(key).ok_or(AppError::NotFound)?;
+    let graph = &snapshot.graph;
+    Ok(ExplainStep {
+        skill: graph.name(key.skill).to_owned(),
+        level: key.level,
+        minutes: step.minutes,
+        session_minutes: learner.profile.minutes_per_day,
+        transfer: step.transfer.as_ref().map(|t| TransferContext {
+            from: graph.name(t.from).to_owned(),
+            from_level: t.from_level,
+            group: t.group.clone(),
+            carries_over: t.carries_over.clone(),
+        }),
+        known: strongest_skills(&learner.profile, graph, 6),
+    })
+}
+
+/// What the step page says with no model: the same inputs, through the
+/// task's own fallback. Shown next to the AI note for comparison.
+pub fn built_in_note(
+    learner: &Learner,
+    snapshot: &Snapshot,
+    key: StepKey,
+) -> Result<StepNote, AppError> {
+    Ok(explain_task(learner, snapshot, key)?.fallback())
 }
 
 #[cfg(test)]

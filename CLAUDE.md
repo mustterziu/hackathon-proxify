@@ -6,7 +6,7 @@ Bridge is a Rust web service that turns a developer's current skills and a goal 
 
 - `cargo run` starts the server on http://localhost:3000 (`BRIDGE_ADDR` to change).
 - `cargo test` runs unit and integration tests. They never call the real LLM.
-- `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` must pass before every commit.
+- `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` must pass before every commit. Clippy's pedantic group is on in `Cargo.toml`. To silence a lint, put `#[expect(lint, reason = "...")]` on the smallest item that needs it; don't add crate-wide allows.
 
 ## Layout
 
@@ -24,6 +24,7 @@ Bridge is a Rust web service that turns a developer's current skills and a goal 
 - LLM output is untrusted: validate skill IDs against the graph, clamp levels, and reject anything that doesn't fit.
 - No secrets in the repo, logs or database. API keys come only from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` at runtime and are never logged.
 - Prefer `thiserror` enums for errors in library code, `anyhow` only in `main`.
+- Numeric conversions use `try_from` or a saturating helper, not `as`, unless an `#[expect]` explains why the cast is safe.
 
 ## Git
 

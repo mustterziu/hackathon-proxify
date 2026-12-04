@@ -215,6 +215,13 @@ summary { cursor: pointer; color: var(--muted); }
 .narrow-input { width: 6rem !important; flex: none; }
 .step-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: .5rem; font-size: .9rem; font-weight: 550; }
 
+/* compare */
+.compare-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: .5rem 0 .7rem; flex-wrap: wrap; }
+.compare-head h2 { margin: 0; font-size: 1.15rem; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; margin-bottom: .5rem; }
+.compare-grid .ai-note { border-top: 4px solid var(--ai); }
+@media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+
 /* AI panel */
 .ai-panel { border-top: 4px solid var(--ai); margin-top: 1rem; }
 .compare th, .compare td { font-size: .86rem; }

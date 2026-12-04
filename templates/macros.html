@@ -14,3 +14,15 @@
     </span>
   </a>
 </li>{% endmacro %}
+{% macro note_body(note, session_minutes) %}
+    {% if !note.skip.is_empty() %}
+      <h3>Skim, you know this</h3>
+      <ul>{% for s in note.skip %}<li>{{ crate::web::views::rich(s)|safe }}</li>{% endfor %}</ul>
+    {% endif %}
+    <h3>Focus on</h3>
+    <ul>{% for s in note.focus %}<li>{{ crate::web::views::rich(s)|safe }}</li>{% endfor %}</ul>
+    <h3>First {{ session_minutes }}-minute session</h3>
+    <p>{{ crate::web::views::rich(note.first_session)|safe }}</p>
+    <h3>Watch out for</h3>
+    <p>{{ crate::web::views::rich(note.pitfall)|safe }}</p>
+{% endmacro %}

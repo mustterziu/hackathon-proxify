@@ -9,7 +9,7 @@
   <section class="card {% if passed %}pass{% else %}fail{% endif %}">
     <div class="card-head"><h2>{{ score }} {% if passed %}· passed{% else %}· not yet{% endif %}</h2></div>
     <p>{{ summary }}</p>
-    {% if passed %}<p>The step is marked done with this score as proof.</p>{% endif %}
+    {% if passed %}<p>The step is marked done with this score as proof.{% if let Some((_, label)) = next %} Next up: <strong>{{ label }}</strong>.{% else %} That was the last step on your path.{% endif %}</p>{% endif %}
   </section>
   {% for mark in marks %}
     <section class="card mark {% if mark.correct %}pass{% else %}fail{% endif %}">
@@ -19,7 +19,8 @@
     </section>
   {% endfor %}
   <div class="actions">
-    {% if passed %}<a class="button primary" href="/learners/{{ learner_id }}">Back to the path</a>
+    {% if passed %}{% if let Some((k, label)) = next %}<a class="button primary" href="/learners/{{ learner_id }}/steps/{{ k }}" data-busy="Preparing your step…">Start {{ label }}</a>{% endif %}
+    <a class="button" href="/learners/{{ learner_id }}">Back to the path</a>
     {% else %}<form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/quiz" class="inline"><button class="primary" data-busy="Writing new questions…">Try new questions</button></form>
     <a class="button" href="/learners/{{ learner_id }}/steps/{{ key }}">Study more first</a>{% endif %}
   </div>

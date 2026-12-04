@@ -31,7 +31,7 @@ impl fmt::Debug for AnthropicClient {
             .field("model", &self.model)
             .field("base_url", &self.base_url)
             .field("api_key", &"<redacted>")
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -39,7 +39,7 @@ impl AnthropicClient {
     pub fn new(api_key: String, model: String) -> Result<Self, reqwest::Error> {
         let http = reqwest::Client::builder()
             // A hard ceiling. The agent gateway applies its own, shorter budget.
-            .timeout(Duration::from_secs(120))
+            .timeout(Duration::from_mins(2))
             .connect_timeout(Duration::from_secs(10))
             .build()?;
         Ok(Self {
@@ -51,6 +51,7 @@ impl AnthropicClient {
         })
     }
 
+    #[must_use]
     pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {
         self.base_url = base_url.into();
         self
@@ -58,6 +59,7 @@ impl AnthropicClient {
 
     /// Server-side fallback to another model when this one declines. On by
     /// default; turn it off if the account doesn't have the beta.
+    #[must_use]
     pub fn with_refusal_fallback(mut self, enabled: bool) -> Self {
         self.refusal_fallback = enabled;
         self

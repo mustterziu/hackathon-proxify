@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::fmt::Write as _;
 
 use super::{clip, system};
 use crate::agent::gateway::AgentTask;
@@ -94,10 +95,12 @@ impl AgentTask for ExplainReplan {
             self.finish_after,
         );
         if !self.done_but_dropped.is_empty() {
-            message.push_str(&format!(
+            // Writing to a String can't fail.
+            let _ = write!(
+                message,
                 " You'd already finished {}; that still counts towards your level.",
                 list(&self.done_but_dropped)
-            ));
+            );
         }
         ReplanNote { message }
     }

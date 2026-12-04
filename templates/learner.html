@@ -22,6 +22,7 @@
 </nav>
 
 {% if tab == Tab::Plan %}
+{% if !done_notice.is_empty() %}<p class="flash" role="status">✓ {{ done_notice }}</p>{% endif %}
 <div class="layout">
 <div class="main-col">
 

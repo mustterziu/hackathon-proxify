@@ -59,9 +59,13 @@ impl LlmError {
     /// already waited the full budget once.
     pub fn is_retryable(&self) -> bool {
         match self {
-            LlmError::Transport(_) | LlmError::RateLimited | LlmError::Overloaded => true,
+            // A cut-off or empty answer is often a one-off; a second try is cheap.
+            LlmError::Transport(_)
+            | LlmError::RateLimited
+            | LlmError::Overloaded
+            | LlmError::Truncated
+            | LlmError::Empty => true,
             LlmError::Http { status, .. } => *status >= 500,
-            LlmError::Truncated | LlmError::Empty => true,
             LlmError::NotConfigured | LlmError::Timeout | LlmError::Refused => false,
         }
     }

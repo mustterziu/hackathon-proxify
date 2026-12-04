@@ -61,7 +61,7 @@ impl Default for Policy {
             max_attempts: 2,
             backoff: Duration::from_millis(400),
             breaker_threshold: 3,
-            breaker_cooldown: Duration::from_secs(60),
+            breaker_cooldown: Duration::from_mins(1),
         }
     }
 }
@@ -115,7 +115,7 @@ impl Source {
                 };
                 format!(
                     "Written by {model} in {:.1}s{retry}",
-                    *latency_ms as f64 / 1000.0
+                    Duration::from_millis(*latency_ms).as_secs_f64()
                 )
             }
             Source::Fallback { reason, .. } => format!("Built-in answer: {reason}"),

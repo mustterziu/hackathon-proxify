@@ -17,21 +17,32 @@
   {% if !needs.is_empty() %}<p class="note">Do these first: {{ needs|join(", ") }}. You can still read ahead.</p>{% endif %}
 </section>
 
+{% if let Some(plain) = built_in %}
+<div class="compare-head">
+  <h2>Same step, with and without AI</h2>
+  <a href="/learners/{{ learner_id }}/steps/{{ step.key }}">Close comparison</a>
+</div>
+<div class="compare-grid">
+  <section class="card ai-note">
+    <div class="card-head"><h2>With AI</h2>{% call m::badge(badge) %}{% endcall %}</div>
+    {% call m::note_body(note, session_minutes) %}{% endcall %}
+    {% call m::badge_line(badge) %}{% endcall %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Without a model</h2><span class="badge fallback">Built-in</span></div>
+    {% call m::note_body(plain, session_minutes) %}{% endcall %}
+    <p class="source">What every learner gets for this step when no model answers: built from the skill graph and the transfer rules.</p>
+  </section>
+</div>
+{% endif %}
+{% if built_in.is_none() %}
 <div class="layout">
 <div class="main-col">
   <section class="card">
     <div class="card-head"><h2>How to approach it</h2>{% call m::badge(badge) %}{% endcall %}</div>
-    {% if !note.skip.is_empty() %}
-      <h3>Skim, you know this</h3>
-      <ul>{% for s in note.skip %}<li>{{ crate::web::views::rich(s)|safe }}</li>{% endfor %}</ul>
-    {% endif %}
-    <h3>Focus on</h3>
-    <ul>{% for s in note.focus %}<li>{{ crate::web::views::rich(s)|safe }}</li>{% endfor %}</ul>
-    <h3>First {{ session_minutes }}-minute session</h3>
-    <p>{{ crate::web::views::rich(note.first_session)|safe }}</p>
-    <h3>Watch out for</h3>
-    <p>{{ crate::web::views::rich(note.pitfall)|safe }}</p>
+    {% call m::note_body(note, session_minutes) %}{% endcall %}
     {% call m::badge_line(badge) %}{% endcall %}
+    {% if can_compare %}<p class="small"><a href="/learners/{{ learner_id }}/steps/{{ step.key }}?compare=1">Compare with the built-in answer →</a></p>{% endif %}
   </section>
 </div>
 <aside class="side-col">
@@ -62,6 +73,7 @@
   </section>
 </aside>
 </div>
+{% endif %}
 <nav class="step-nav" aria-label="Neighbouring steps">
   {% if let Some((k, label)) = prev %}<a href="/learners/{{ learner_id }}/steps/{{ k }}" data-busy="Preparing your step…">← {{ label }}</a>{% else %}<span></span>{% endif %}
   {% if let Some((k, label)) = after %}<a href="/learners/{{ learner_id }}/steps/{{ k }}" data-busy="Preparing your step…">{{ label }} →</a>{% endif %}
