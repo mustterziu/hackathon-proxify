@@ -27,7 +27,7 @@ git log --oneline -- .worklog/README.md
 - **Options considered:** Rust with axum; Elixir with Phoenix LiveView.
 - **Choice:** Rust.
 - **Why:** LiveView and OTP supervision are a great fit for failure handling, but the toolchain wasn't in my environment and I'd be learning OTP idioms and LiveView at the same time. Rust's `Result` and enums make every LLM failure mode a value the compiler forces me to handle, which is exactly the thing being scored. One `cargo run` also makes it easy for judges to start. Trade-off: slower compile loop and more ceremony around async and shared state.
-- **Agent's role:** I gave the agent the two allowed stacks and the scoring rules. It compared them and recommended Rust; I agreed.
+- **Agent's role:** I gave the agent the two allowed stacks and the scoring rules and left the pick to it. It chose Rust for the reasons above.
 - **Commits:** see `git log --grep="Decision: D1"`
 - **Looking back:** _to fill in at the end_
 
@@ -39,7 +39,7 @@ git log --oneline -- .worklog/README.md
 - **Options considered:** (a) the LLM builds the whole path through tool calls over the graph; (b) pure functions build gaps, path, schedule and progress from the skill graph, and the LLM adds judgement on top: bio intake, "what you can skip" notes, quizzes, arguing about order.
 - **Choice:** (b). Every agent call returns `Outcome<T>`: the value plus where it came from (agent or fallback, and why).
 - **Why:** The core is testable without a network and always gives an answer. The agent makes that answer personal, but can never leave the user without one. Trade-off: the LLM can't invent structure the graph doesn't have, so custom skills need an explicit path into the graph.
-- **Agent's role:** The agent proposed the split after I asked it to optimise for the failure-handling criterion.
+- **Agent's role:** the agent proposed the split after reading the scoring rules, which name LLM failure handling explicitly. I asked it to aim for a winning entry; it read that as "optimise for what is scored".
 - **Commits:** see `git log --grep="Decision: D2"`
 - **Looking back:** _to fill in at the end_
 
@@ -63,7 +63,7 @@ git log --oneline -- .worklog/README.md
 - **Options considered:** (a) siblings in the graph count as similar; (b) a small hand-written file of transfer groups (relational databases, component UI frameworks, server web frameworks and so on); (c) ask the LLM every time.
 - **Choice:** (b) for the numbers, with the LLM adding the details on top (D2). Knowing a related skill at level 4 halves the effort for steps up to level 4, and makes levels 1 and 2 "skippable": prove it with a quick check instead of studying.
 - **Why:** siblings in this graph are too mixed to mean anything (JavaScript's children include TypeScript, Jest and JSON). A data file is easy to review and keeps estimates stable between runs. Trade-off: the groups are my judgement and only cover skills in the graph, so custom skills carry their own `related` list.
-- **Agent's role:** the agent drafted the groups; I trimmed the language groups so that knowing one language doesn't discount every other one.
+- **Agent's role:** the agent drafted the groups and split languages into typed and dynamic groups, so that knowing one language doesn't discount every other one.
 - **Commits:** see `git log --grep="Decision: D4"`
 - **Looking back:** _to fill in at the end_
 
@@ -77,6 +77,42 @@ git log --oneline -- .worklog/README.md
 - **Why:** overdue lists punish exactly the people who are already struggling to find time. Recomputing is cheap because the schedule is a pure function. Trade-off: no fixed calendar commitments.
 - **Agent's role:** the agent suggested the baseline comparison so "behind" has a precise meaning.
 - **Commits:** see `git log --grep="Decision: D5"`
+- **Looking back:** _to fill in at the end_
+
+### D6. One gateway owns every LLM call, with a fixed failure policy
+
+- **When:** day 1
+- **Area:** agent feature, reliability
+- **Context:** Scoring looks at how the agent feature behaves when an LLM call fails. Six features call the model; handling failure six different ways would be fragile and hard to show.
+- **Options considered:** (a) handle errors in each handler; (b) an `AgentTask` trait (prompt, schema, validator, fallback) run by one `Agent` gateway.
+- **Choice:** (b). The policy: a 30 s budget per attempt; one retry for transient errors (429, 5xx, 529, dropped connection); no retry after a timeout, because the learner has already waited; one repair round when the answer doesn't parse or validate, with the validator's message sent back to the model; a circuit breaker that opens after 3 failed calls and tries again after 60 s; then the task's fallback. Every call lands in a journal shown on the status page, and every result carries an `Outcome` source the UI shows as a badge.
+- **Why:** each new feature gets the same guarantees for free, and the gateway is tested once with a scripted client (retry, repair, timeout, breaker open and recovery, refusal, missing key). Trade-off: a little more ceremony per feature, since each needs its own fallback.
+- **Agent's role:** the agent designed the trait and wrote the gateway tests before wiring it into handlers.
+- **Commits:** see `git log --grep="Decision: D6"`
+- **Looking back:** _to fill in at the end_
+
+### D7. A small typed HTTP client instead of an SDK, with structured outputs
+
+- **When:** day 1
+- **Area:** agent feature, dependencies
+- **Context:** Anthropic has no official Rust SDK. Community crates exist but lag behind the API.
+- **Options considered:** a community crate; about 150 lines over `reqwest`.
+- **Choice:** our own client behind the `LlmClient` trait. It requests JSON through the API's structured output format and still validates everything locally, because skill names, levels and list lengths are domain rules the schema can't express. The key is read from `ANTHROPIC_API_KEY`, and `Debug` is hand-written so it can't be logged.
+- **Why:** the surface we need is one endpoint. Owning it means we map every status code and stop reason to an `LlmError` variant ourselves. Trade-off: we track API changes by hand.
+- **Agent's role:** the agent read the current API reference for the request shape and error codes before writing the client.
+- **Commits:** see `git log --grep="Decision: D7"`
+- **Looking back:** _to fill in at the end_
+
+### D8. A chaos switch, so failure handling is shown and not just claimed
+
+- **When:** day 1
+- **Area:** agent feature, demo
+- **Context:** The demo has to show what happens when an LLM call fails, and real failures don't happen on cue.
+- **Options considered:** unplug the network during the recording; mock failures only in tests; a runtime switch that wraps the real client.
+- **Choice:** a `Chaos` client wrapper with modes: timeout, 529 overloaded, broken JSON, wrong-shaped JSON. It's switched from the UI or the API and applies to every task.
+- **Why:** each mode exercises a different branch of the gateway (no retry, retry, repair round, validation), and the same wrapper is used in the gateway tests. Trade-off: a debug feature lives in the production binary, clearly labelled.
+- **Agent's role:** the agent proposed this after mapping the scoring rules to what a 3-minute video can show.
+- **Commits:** see `git log --grep="Decision: D8"`
 - **Looking back:** _to fill in at the end_
 
 ## Anything else

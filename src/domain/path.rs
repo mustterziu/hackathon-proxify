@@ -147,6 +147,94 @@ impl LearningPath {
     }
 }
 
+/// What moving one step in front of another would do.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MoveCheck {
+    /// The move would put a step ahead of something it needs. Not negotiable.
+    Blocked { because: Vec<StepKey> },
+    Allowed {
+        /// Steps that end up later than before.
+        pushed_back: Vec<StepKey>,
+        /// Minutes those steps wait, for an earlier move: the moved step's estimate.
+        delay_minutes: u32,
+        /// Later steps that need the moved one.
+        unlocks: usize,
+    },
+}
+
+impl LearningPath {
+    fn all_dependencies(&self, key: StepKey) -> BTreeSet<StepKey> {
+        let mut seen = BTreeSet::new();
+        let mut stack = self
+            .get(key)
+            .map(|s| s.depends_on.clone())
+            .unwrap_or_default();
+        while let Some(dep) = stack.pop() {
+            if seen.insert(dep) {
+                stack.extend(
+                    self.get(dep)
+                        .into_iter()
+                        .flat_map(|s| s.depends_on.iter().copied()),
+                );
+            }
+        }
+        seen
+    }
+
+    /// Checks moving `step` to sit just before `before`, against the graph's
+    /// hard rules. Whether it's a good idea is for the agent to argue.
+    pub fn check_move(&self, step: StepKey, before: StepKey) -> Option<MoveCheck> {
+        let from = self.position(step)?;
+        let to = self.position(before)?;
+        if from == to {
+            return Some(MoveCheck::Allowed {
+                pushed_back: Vec::new(),
+                delay_minutes: 0,
+                unlocks: 0,
+            });
+        }
+        let unlocks = self
+            .steps
+            .iter()
+            .filter(|s| self.all_dependencies(s.key).contains(&step))
+            .count();
+
+        if to < from {
+            // Earlier: everything in between must not be something it needs.
+            let needs = self.all_dependencies(step);
+            let because: Vec<_> = self.steps[to..from]
+                .iter()
+                .map(|s| s.key)
+                .filter(|k| needs.contains(k))
+                .collect();
+            if !because.is_empty() {
+                return Some(MoveCheck::Blocked { because });
+            }
+            Some(MoveCheck::Allowed {
+                pushed_back: self.steps[to..from].iter().map(|s| s.key).collect(),
+                delay_minutes: self.steps[from].minutes,
+                unlocks,
+            })
+        } else {
+            // Later: nothing it jumps over may depend on it.
+            let because: Vec<_> = self.steps[from + 1..to]
+                .iter()
+                .filter(|s| self.all_dependencies(s.key).contains(&step))
+                .map(|s| s.key)
+                .collect();
+            if !because.is_empty() {
+                return Some(MoveCheck::Blocked { because });
+            }
+            Some(MoveCheck::Allowed {
+                pushed_back: vec![step],
+                delay_minutes: self.steps[from + 1..to].iter().map(|s| s.minutes).sum(),
+                unlocks,
+            })
+        }
+    }
+}
+
 /// Hours to go from the level below to this level, for a root skill.
 const HOURS_TO_REACH: [f64; 5] = [2.0, 6.0, 15.0, 30.0, 60.0];
 
@@ -562,6 +650,39 @@ mod tests {
         // Its prerequisites still come first, but it now beats Docker.
         assert_eq!(order[..3], ["JavaScript 1", "Node.js 1", "Next.js 1"]);
         assert!(path.position(next_1) < path.position(docker_1));
+    }
+
+    #[test]
+    fn moves_that_break_prerequisites_are_blocked() {
+        let catalog = Catalog::builtin().unwrap();
+        let path = plan_for(&catalog, &[("Docker", 1), ("Next.js", 1)], &[], &[]);
+        let key = |name: &str| StepKey {
+            skill: catalog.graph().find(name).unwrap(),
+            level: Level::AWARE,
+        };
+        // Next.js 1 can't go before Node.js 1.
+        assert!(matches!(
+            path.check_move(key("Next.js"), key("Node.js")),
+            Some(MoveCheck::Blocked { .. })
+        ));
+        // JavaScript 1 can't go after Next.js 1, which needs it.
+        let last = path.steps.last().unwrap().key;
+        assert!(matches!(
+            path.check_move(key("JavaScript"), last),
+            Some(MoveCheck::Blocked { .. })
+        ));
+        // JavaScript 1 can go before Docker 1: nothing needed is skipped.
+        match path.check_move(key("JavaScript"), key("Docker")) {
+            Some(MoveCheck::Allowed {
+                pushed_back,
+                unlocks,
+                ..
+            }) => {
+                assert_eq!(pushed_back, [key("Docker")]);
+                assert_eq!(unlocks, 2);
+            }
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]
