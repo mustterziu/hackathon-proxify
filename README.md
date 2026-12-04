@@ -96,4 +96,6 @@ tests/web.rs  end-to-end tests through the router.
 
 The domain layer doesn't know the agent exists. The agent layer sits on top and can only add to what the domain produces, which is why everything still works when the model doesn't.
 
-Decisions and the reasons behind them are in [`.worklog/README.md`](.worklog/README.md).
+## How it was built
+
+Bridge was built with Claude Code. The agent instructions are in [`CLAUDE.md`](CLAUDE.md), decisions and the reasons behind them in [`.worklog/README.md`](.worklog/README.md), and redacted session logs in [`.worklog/sessions/`](.worklog/sessions/).
