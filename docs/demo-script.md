@@ -21,3 +21,13 @@ The bio to paste:
 | 2:55–3:00 | Agent page | Chaos back to **off**. | "Bridge. Go beyond your stack, starting from where you are." |
 
 Backup if the API is slow during recording: run without a key. Every screen still works and shows **Built-in**, and the home page explains what a key would add. The compare view needs a key, so skip it in that case.
+
+## Recording it automatically
+
+`scripts/demo/record.sh` plays this script in a headless browser and writes `demo-video/bridge-demo.mp4`, with the lines above as on-screen captions instead of narration. It starts Bridge on a fresh database, so your own data isn't touched, and fails if the video runs over 3:00 (`DEMO_PACE=0.8` speeds up the pauses).
+
+```bash
+OPENAI_API_KEY=... BRIDGE_MODEL=gpt-4.1 scripts/demo/record.sh
+```
+
+It needs Node with Playwright and Chromium (`npm install --no-save playwright && npx playwright install chromium`) and ffmpeg. Without a key it still records, skips the AI-only comparison, and says in the captions that every answer is built-in.

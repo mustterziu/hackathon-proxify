@@ -5,3 +5,5 @@
 *.db-shm
 .env
 .env.*
+/demo-video
+/node_modules
