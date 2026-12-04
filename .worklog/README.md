@@ -172,7 +172,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (c). `unsafe` is forbidden. Casts became `try_from` or saturating helpers; the few safe casts say why next to the code. `learner_page` went from 218 lines to helpers. CI also builds the docs with warnings as errors. The first push failed CI: an unpinned "stable" had moved to 1.100, whose clippy adds lints. `rust-toolchain.toml` now pins 1.100.1 for CI and local builds alike.
 - **Why:** `#[expect]` fails the build once the reason no longer applies, so an exception can't quietly outlive its cause. Trade-off: some ceremony around casts that were in practice safe.
 - **Agent's role:** I asked for a final audit against the scoring rules. The agent measured the pedantic warnings, proposed (c), and wrote the convention into `CLAUDE.md` so later sessions keep it.
-- **Commits:** 5c07024
+- **Commits:** 5c07024, 555ea75
 - **Looking back:** _to fill in at the end_
 
 ### D14. Show the AI and the built-in answer side by side
