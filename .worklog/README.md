@@ -115,6 +115,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** see `git log --grep="Decision: D8"`
 - **Looking back:** _to fill in at the end_
 
+### D9. One JSON document per learner in SQLite
+
+- **When:** day 1
+- **Area:** data
+- **Context:** A learner is a profile (skills, goal, overrides, custom skills) plus a journey (completions, sessions, preferred order, last change). It's always read and written as a whole.
+- **Options considered:** (a) normalised tables for skills, steps and sessions; (b) one JSON document per learner in SQLite; (c) JSON files on disk.
+- **Choice:** (b), plus a `notes` table caching agent-written step notes. Queries run on tokio's blocking pool behind a small `Store` type, with versioned migrations.
+- **Why:** the domain types already serialise with serde, so storage stays a thin layer and the schema can evolve with `#[serde(default)]`. SQLite gives atomic writes and needs no server for judges. Trade-off: no querying across learners, which nothing needs. Only agent answers are cached, never fallbacks, so the next visit retries the agent.
+- **Agent's role:** the agent proposed the document model after checking that no feature needs cross-learner queries.
+- **Commits:** see `git log --grep="Decision: D9"`
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 _Filled in at the end._

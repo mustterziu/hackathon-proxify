@@ -57,6 +57,8 @@ pub struct PathChange {
     pub diff: PathDiff,
     /// A short explanation for the learner, written by the agent or by a template.
     pub note: String,
+    pub note_by_agent: bool,
+    /// Where the note came from, in words (model and latency, or why not).
     pub note_source: String,
 }
 
