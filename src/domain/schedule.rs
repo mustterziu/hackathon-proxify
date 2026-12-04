@@ -17,6 +17,7 @@ pub struct SessionItem {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Session {
+    #[serde(with = "super::iso_date")]
     pub on: Date,
     pub items: Vec<SessionItem>,
 }
@@ -35,6 +36,7 @@ pub struct Schedule {
     pub remaining_minutes: u32,
     /// The next few sessions, starting today.
     pub upcoming: Vec<Session>,
+    #[serde(with = "super::iso_date")]
     pub finish: Date,
     pub pace: Pace,
     pub missed_days: u32,

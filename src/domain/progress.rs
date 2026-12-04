@@ -20,12 +20,14 @@ pub enum Evidence {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Completion {
+    #[serde(with = "super::iso_date")]
     pub on: Date,
     pub evidence: Evidence,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionLog {
+    #[serde(with = "super::iso_date")]
     pub on: Date,
     pub step: StepKey,
     pub minutes: u32,
@@ -52,6 +54,7 @@ impl PathDiff {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PathChange {
+    #[serde(with = "super::iso_date")]
     pub on: Date,
     pub cause: String,
     pub diff: PathDiff,
@@ -71,6 +74,7 @@ pub struct Journey {
     pub preferred_order: Vec<StepKey>,
     /// Finish date the learner saw when the path last changed. Used to tell
     /// whether they are on track.
+    #[serde(with = "super::iso_date::option", default)]
     pub baseline_finish: Option<Date>,
     pub last_change: Option<PathChange>,
 }
@@ -325,5 +329,17 @@ mod tests {
         let mut journey = Journey::default();
         journey.prefer_before(&path, key(2, 1), key(1, 1));
         assert_eq!(journey.preferred_order, [key(2, 1), key(1, 1), key(1, 2)]);
+    }
+
+    #[test]
+    fn dates_are_stored_as_iso_strings() {
+        let mut journey = Journey::default();
+        journey.log_session(key(1, 1), 20, date!(2026 - 12 - 04));
+        journey.baseline_finish = Some(date!(2027 - 02 - 01));
+        let json = serde_json::to_value(&journey).unwrap();
+        assert_eq!(json["sessions"][0]["on"], "2026-12-04");
+        assert_eq!(json["baseline_finish"], "2027-02-01");
+        let back: Journey = serde_json::from_value(json).unwrap();
+        assert_eq!(back, journey);
     }
 }

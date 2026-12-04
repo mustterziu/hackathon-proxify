@@ -10,3 +10,6 @@ pub mod path;
 pub mod profile;
 pub mod progress;
 pub mod schedule;
+
+// Dates travel as "2026-12-07", in storage and in the API.
+time::serde::format_description!(pub iso_date, Date, "[year]-[month]-[day]");

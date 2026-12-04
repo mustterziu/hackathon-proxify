@@ -1,0 +1,99 @@
+# Bridge
+
+Bridge turns what a developer already knows into a short, honest path to what they want to learn next: a role, a stack, or a project described in their own words. It works out the gap, orders the steps, estimates each one in minutes, and fits the whole thing into the time they actually have each day. Steps you can carry over from a related skill get shorter, and the ones you probably know already are marked as skippable: prove it with a quick check instead of studying.
+
+Built for the Proxify "Go beyond your stack" hackathon.
+
+**Stack:** Rust 2024 (axum, askama, rusqlite, reqwest, tokio). **LLM:** Anthropic Claude through the Messages API.
+
+## Run it
+
+You need a recent stable Rust toolchain (built and tested with 1.97).
+
+```bash
+cargo run
+```
+
+Open http://localhost:3000 and click **Try it with a demo learner**. That's the fastest way to see everything.
+
+The service runs without an API key. Every agent feature then uses its built-in answer, marked **Built-in** in the UI. To use Claude:
+
+```bash
+export ANTHROPIC_API_KEY=...   # read at startup, never logged or stored
+cargo run
+```
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | unset | Turns on the agent features. Without it, fallbacks only. |
+| `BRIDGE_MODEL` | `claude-opus-5-5` | Model for every agent call. |
+| `BRIDGE_ADDR` | `127.0.0.1:3000` | Where the server listens. |
+| `BRIDGE_DB` | `bridge.db` | SQLite file. Created on first run. |
+| `BRIDGE_LLM_TIMEOUT_SECS` | `30` | Time budget for each model attempt. |
+| `BRIDGE_REFUSAL_FALLBACK` | on | Set to `off` if your account doesn't have the server-side refusal fallback beta. |
+
+Tests never call the real API:
+
+```bash
+cargo test
+```
+
+## What it does
+
+| Capability | Where to see it |
+|---|---|
+| **Skill profile** | **New learner**: paste a bio and the agent drafts your skills with levels, years and the words it based them on. You review and edit before saving. Or fill the table by hand. |
+| **Gap analysis** | Learner page, **Gap analysis**: what the goal needs, what you have, and why each gap is there ("goal", "needed for Kubernetes"). Take gaps off, put them back, or add your own. |
+| **Learning path with time estimates** | Learner page, **Learning path**: one step per level, prerequisites first, each with minutes. When a related skill transfers, the saving is shown ("−3 h thanks to TypeScript (L4)"). |
+| **Progress check** | Open a step and click **Check what I know**: three questions written for that step, graded by the agent. Pass two and the step is done with the score as proof. You can also log study time. |
+| **Agent feature** | Every page that uses the model shows an **AI** or **Built-in** badge with the reason. `/agent` shows each call, its attempts, the circuit breaker, and the chaos switch. |
+
+Things worth trying:
+
+- **Move a step earlier.** Bridge checks the hard rules first (you can't put Golang L4 before L1). If the move is allowed, the agent argues for or against it with the actual numbers: what gets pushed back and by how long.
+- **Skip a day.** The demo clock in the top bar moves time forward. The finish date moves, the page says how far behind you are, and suggests a few extra minutes a day for a week. Nothing turns red.
+- **Change the goal.** The path is rebuilt and a "What changed" card explains the difference, including finished work that no longer counts toward the goal.
+- **Type a goal in your own words**, like "build a CLI tool in Rust". Skills that aren't in the starter graph (Rust is one) are added as custom skills, with transfer from what you know.
+- **Break the model.** On `/agent`, pick timeout, overloaded, garbage or wrong_shape, then use the app. Every feature keeps working on its fallback.
+
+## How failure is handled
+
+Every model call goes through one gateway (`src/agent/gateway.rs`). Each feature is an `AgentTask` with a prompt, a JSON schema, a validator and a fallback. The gateway:
+
+1. gives each attempt a fixed time budget and does not retry after a timeout, because the learner has already waited;
+2. retries once on 429, 5xx, 529 and dropped connections;
+3. when the answer doesn't parse or fails validation, sends the validator's message back to the model for one repair round;
+4. opens a circuit breaker after three failed calls, for 60 seconds, so a dead API costs nothing;
+5. otherwise returns the task's fallback, which is always a useful answer: rule-based notes, a self-check instead of a graded quiz, a keyword scan of your bio.
+
+Model output is never trusted: skill names are checked against the graph, levels are clamped, list lengths are capped, and anything that doesn't fit is rejected and repaired or replaced. Every result carries its source, which the UI shows as a badge.
+
+## JSON API
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/skills` | The skill graph. |
+| GET | `/api/roles` | Role templates. |
+| GET, POST | `/api/learners` | List, or create from `{name, skills: [{name, level, years}], goal: {kind: "role" \| "stack" \| "text", ...}}`. |
+| GET | `/api/learners/{id}` | Profile, gaps, path, schedule and progress. |
+| POST | `/api/learners/{id}/steps/{key}/complete` | Mark a step done, optionally with `{correct, total}`. |
+| POST | `/api/intake` | `{bio}` in, a draft profile and its source out. |
+| GET | `/api/agent` | Gateway status and call journal. |
+| PUT | `/api/agent/chaos` | `{mode}`: `off`, `timeout`, `overloaded`, `garbage`, `wrong_shape`. |
+
+## Layout
+
+```
+src/domain/   pure logic: skill graph, gaps, path planner, schedule, progress. No I/O.
+src/agent/    LLM client, scripted fake, chaos wrapper, gateway, six agent tasks.
+src/store.rs  SQLite: one JSON document per learner, plus a cache of agent notes.
+src/app.rs    application services the handlers call.
+src/web/      axum routes, view models, JSON API.
+templates/    askama templates (checked at compile time).
+data/         skills.json from the starter kit, plus our roles and transfer groups.
+tests/web.rs  end-to-end tests through the router.
+```
+
+The domain layer doesn't know the agent exists. The agent layer sits on top and can only add to what the domain produces, which is why everything still works when the model doesn't.
+
+Decisions and the reasons behind them are in [`.worklog/README.md`](.worklog/README.md).
