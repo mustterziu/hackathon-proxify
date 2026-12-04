@@ -96,8 +96,7 @@ fn is_strict(schema: &Value) -> bool {
                     let required: Vec<&str> = map
                         .get("required")
                         .and_then(Value::as_array)
-                        .map(|r| r.iter().filter_map(Value::as_str).collect())
-                        .unwrap_or_default();
+                        .map_or_default(|r| r.iter().filter_map(Value::as_str).collect());
                     map.get("additionalProperties") == Some(&Value::Bool(false))
                         && props.keys().all(|k| required.contains(&k.as_str()))
                 }

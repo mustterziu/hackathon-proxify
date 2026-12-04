@@ -169,7 +169,7 @@ git log --oneline -- .worklog/README.md
 - **Area:** tooling, code quality
 - **Context:** Judges score how idiomatic the code is. Default clippy was clean, but the pedantic group found 133 warnings, mostly `as` casts that could truncate and missing `#[must_use]`.
 - **Options considered:** (a) default clippy only; (b) pedantic as warnings, allowing whole lints in `Cargo.toml`; (c) pedantic, with crate-wide allows only for four lints that don't fit an app, and `#[expect(..., reason)]` on single items.
-- **Choice:** (c). `unsafe` is forbidden. Casts became `try_from` or saturating helpers; the few safe casts say why next to the code. `learner_page` went from 218 lines to helpers. CI also builds the docs with warnings as errors.
+- **Choice:** (c). `unsafe` is forbidden. Casts became `try_from` or saturating helpers; the few safe casts say why next to the code. `learner_page` went from 218 lines to helpers. CI also builds the docs with warnings as errors. The first push failed CI: an unpinned "stable" had moved to 1.100, whose clippy adds lints. `rust-toolchain.toml` now pins 1.100.1 for CI and local builds alike.
 - **Why:** `#[expect]` fails the build once the reason no longer applies, so an exception can't quietly outlive its cause. Trade-off: some ceremony around casts that were in practice safe.
 - **Agent's role:** I asked for a final audit against the scoring rules. The agent measured the pedantic warnings, proposed (c), and wrote the convention into `CLAUDE.md` so later sessions keep it.
 - **Commits:** 5c07024

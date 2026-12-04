@@ -78,10 +78,7 @@ pub enum Goal {
 impl Goal {
     pub fn targets(&self, catalog: &Catalog) -> Vec<Requirement> {
         match self {
-            Goal::Role { role_id } => catalog
-                .role(role_id)
-                .map(|r| r.requires.clone())
-                .unwrap_or_default(),
+            Goal::Role { role_id } => catalog.role(role_id).map_or_default(|r| r.requires.clone()),
             Goal::Stack { skill, level } => vec![Requirement {
                 skill: *skill,
                 level: *level,
@@ -247,10 +244,10 @@ mod tests {
         let goal = Goal::Role {
             role_id: "backend-go".into(),
         };
-        assert!(!goal.targets(&catalog).is_empty());
+        assert_ne!(goal.targets(&catalog), []);
         let unknown = Goal::Role {
             role_id: "nope".into(),
         };
-        assert!(unknown.targets(&catalog).is_empty());
+        assert_eq!(unknown.targets(&catalog), []);
     }
 }

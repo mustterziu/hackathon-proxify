@@ -223,7 +223,7 @@ mod tests {
         journey.complete(p.steps[0].key, Evidence::SelfReport, date!(2026 - 12 - 04));
         let s = schedule(&p, &journey, 20, date!(2026 - 12 - 04));
         assert_eq!(s.remaining_minutes, 0);
-        assert!(s.upcoming.is_empty());
+        assert_eq!(s.upcoming, []);
     }
 
     #[test]

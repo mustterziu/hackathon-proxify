@@ -564,11 +564,9 @@ pub async fn step(
         step: step_row(snapshot, learner, key, next).ok_or(AppError::NotFound)?,
         can_do: key.level.can_do().to_owned(),
         full: format_minutes(step.full_minutes),
-        transfer: step
-            .transfer
-            .as_ref()
-            .map(|t| format!("{} ({}): {}", graph.name(t.from), t.group, t.carries_over))
-            .unwrap_or_default(),
+        transfer: step.transfer.as_ref().map_or_default(|t| {
+            format!("{} ({}): {}", graph.name(t.from), t.group, t.carries_over)
+        }),
         needs: step
             .depends_on
             .iter()

@@ -166,10 +166,7 @@ pub enum MoveCheck {
 impl LearningPath {
     fn all_dependencies(&self, key: StepKey) -> BTreeSet<StepKey> {
         let mut seen = BTreeSet::new();
-        let mut stack = self
-            .get(key)
-            .map(|s| s.depends_on.clone())
-            .unwrap_or_default();
+        let mut stack = self.get(key).map_or_default(|s| s.depends_on.clone());
         while let Some(dep) = stack.pop() {
             if seen.insert(dep) {
                 stack.extend(
@@ -579,7 +576,7 @@ mod tests {
         let catalog = Catalog::builtin().unwrap();
         let path = plan_for(&catalog, &[("Golang", 3)], &[("Golang", 1)], &[]);
         assert_eq!(names(&catalog, &path), ["Golang 2", "Golang 3"]);
-        assert!(path.steps[0].depends_on.is_empty());
+        assert_eq!(path.steps[0].depends_on, []);
         assert_eq!(path.steps[1].depends_on, [path.steps[0].key]);
     }
 

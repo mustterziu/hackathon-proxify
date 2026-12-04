@@ -291,15 +291,14 @@ pub fn step_row(
         .transfer
         .as_ref()
         .filter(|_| step.minutes_saved() > 0)
-        .map(|t| {
+        .map_or_default(|t| {
             format!(
                 "−{} thanks to {} (L{})",
                 format_minutes(step.minutes_saved()),
                 graph.name(t.from),
                 t.from_level.get()
             )
-        })
-        .unwrap_or_default();
+        });
     let logged = journey.logged_minutes(key);
     Some(StepRow {
         key: key.to_string(),
@@ -311,8 +310,7 @@ pub fn step_row(
         done: journey
             .completed
             .get(&key)
-            .map(|c| evidence_label(c.evidence))
-            .unwrap_or_default(),
+            .map_or_default(|c| evidence_label(c.evidence)),
         is_done: journey.is_done(key),
         is_next: Some(key) == next,
         locked: !step.depends_on.iter().all(|d| journey.is_done(*d)),
@@ -392,8 +390,7 @@ pub fn learner_page(
     };
     let catch_up = schedule
         .catch_up_minutes
-        .map(|m| format!("Add {m} min a day for a week to get back on track."))
-        .unwrap_or_default();
+        .map_or_default(|m| format!("Add {m} min a day for a week to get back on track."));
     let sessions = session_rows(snapshot, today);
 
     let faster = finish_options(snapshot, journey, profile.minutes_per_day, today);
@@ -478,8 +475,7 @@ fn skill_rows(profile: &Profile, journey: &Journey, graph: &SkillGraph) -> Vec<S
                 },
                 raised: effective
                     .filter(|l| *l > exp.level)
-                    .map(|l| format!("now L{} via Bridge", l.get()))
-                    .unwrap_or_default(),
+                    .map_or_default(|l| format!("now L{} via Bridge", l.get())),
             }
         })
         .collect()
@@ -512,8 +508,7 @@ fn gap_rows(snapshot: &Snapshot, journey: &Journey) -> Vec<GapRow> {
                 why: why.join(", "),
                 progress: reached
                     .filter(|l| Some(*l) > g.current)
-                    .map(|l| format!("L{} reached", l.get()))
-                    .unwrap_or_default(),
+                    .map_or_default(|l| format!("L{} reached", l.get())),
                 added: g.reasons.contains(&GapReason::AddedByYou),
             }
         })

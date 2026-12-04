@@ -429,7 +429,7 @@ async fn learners_can_be_edited_reset_and_deleted() {
     let (status, _, _) = post_form(&app, &format!("{learner}/reset"), "").await;
     assert_eq!(status, StatusCode::SEE_OTHER);
     let (_, view) = json_request(&app, "GET", &format!("/api/learners/{id}"), Value::Null).await;
-    assert!(view["completed"].as_array().unwrap().is_empty());
+    assert_eq!(view["completed"], json!([]));
     assert!(!view["profile"]["skills"].as_object().unwrap().is_empty());
 
     // Delete: gone from the list and from its own URL.

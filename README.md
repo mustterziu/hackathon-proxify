@@ -17,7 +17,7 @@ Built for the Proxify "Go beyond your stack" hackathon.
 
 ## Run it
 
-You need a recent stable Rust toolchain (built and tested with 1.97).
+You need [rustup](https://rustup.rs). `rust-toolchain.toml` pins Rust 1.100.1, and rustup installs it on the first build.
 
 ```bash
 cargo run

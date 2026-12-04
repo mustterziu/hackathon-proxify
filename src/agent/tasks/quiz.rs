@@ -253,7 +253,7 @@ mod tests {
             summary: String::new(),
         };
         assert!(task.validate(short).is_err());
-        assert!(task.fallback().marks.is_empty());
+        assert_eq!(task.fallback().marks, []);
     }
 
     #[test]

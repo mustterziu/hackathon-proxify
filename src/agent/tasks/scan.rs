@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn everyday_words_need_a_capital() {
-        assert!(names("I like to go hiking and react quickly").is_empty());
+        assert_eq!(names("I like to go hiking and react quickly"), []);
         assert_eq!(names("I write Go")[0].0, "Golang");
     }
 

@@ -157,7 +157,7 @@ mod tests {
     fn fallback_mentions_the_transfer() {
         let note = task(true).fallback();
         assert!(note.skip[0].contains("Vue.js"));
-        assert!(task(false).fallback().skip.is_empty());
+        assert_eq!(task(false).fallback().skip, Vec::<String>::new());
         assert!(note.first_session.contains("20-minute"));
     }
 

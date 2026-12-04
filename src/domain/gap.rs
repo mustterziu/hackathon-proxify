@@ -208,6 +208,6 @@ mod tests {
         let analysis = analyze(catalog.graph(), &[target], &GapOverrides::default(), |_| {
             None
         });
-        assert!(analysis.gaps.is_empty());
+        assert_eq!(analysis.gaps, []);
     }
 }

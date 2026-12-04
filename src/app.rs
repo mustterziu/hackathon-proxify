@@ -407,7 +407,7 @@ mod tests {
             .await
             .unwrap();
         let change = updated.journey.last_change.unwrap();
-        assert!(!change.diff.added.is_empty());
+        assert_ne!(change.diff.added, []);
         assert!(!change.note_by_agent);
         assert!(change.note.starts_with("Goal changed"));
     }
