@@ -1,2 +1,16 @@
 {% macro badge(b) %}<span class="badge {{ b.class }}" title="{{ b.detail }}">{{ b.label }}</span>{% endmacro %}
 {% macro badge_line(b) %}<p class="source"><span class="badge {{ b.class }}">{{ b.label }}</span> {{ b.detail }}</p>{% endmacro %}
+{% macro step_item(id, s) %}<li class="{% if s.is_done %}done{% else if s.is_next %}next{% else if s.locked %}locked{% endif %}">
+  <a href="/learners/{{ id }}/steps/{{ s.key }}" data-busy="Preparing your step…">
+    <span class="step-name"><strong>{{ s.skill }}</strong> → {{ s.level }}{% if s.is_next %} <span class="tag next-tag">next</span>{% endif %}</span>
+    <span class="step-meta">
+      {% if s.is_done %}<span class="tag ok">{{ s.done }}</span>
+      {% else %}
+        {{ s.minutes }}
+        {% if s.skippable %}<span class="tag skip" title="You likely know this already: prove it with a quick check">skippable</span>{% endif %}
+        {% if !s.saved.is_empty() %}<span class="saved">{{ s.saved }}</span>{% endif %}
+        {% if !s.logged.is_empty() %}<span class="tag">{{ s.logged }}</span>{% endif %}
+      {% endif %}
+    </span>
+  </a>
+</li>{% endmacro %}

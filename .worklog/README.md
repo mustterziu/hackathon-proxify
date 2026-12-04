@@ -151,6 +151,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** see `git log --grep="Decision: D11"`
 - **Looking back:** _to fill in at the end_
 
+### D12. Learner management in a second tab, and saying plainly what AI adds
+
+- **When:** day 1, after a full audit in a browser
+- **Area:** interface
+- **Context:** Learners could be created but not renamed, reset or deleted except from a crowded sidebar. The plan page held 21 steps, eight forms and the schedule at once. People running Bridge without a key could not tell which answers came from a model and what they were missing.
+- **Options considered:** (a) a separate admin page listing learners with edit and delete; (b) two tabs per learner, "Plan" for daily use and "Profile & goal" for everything you change rarely; (c) modal dialogs on the plan page.
+- **Choice:** (b). The profile tab holds details, skills, goal, reset progress and delete (each behind a confirm). Home cards link to both tabs. The plan folds finished steps and everything past the next eight, and offers "finish sooner" budgets with their dates. A panel on the home and agent pages compares each feature with and without a key, and the top bar shows AI on, paused or off. A 20-line script shows a "working…" bar when an agent call takes over 400 ms; pages still work without it.
+- **Why:** management sits one click from the learner it belongs to, with no new page type to learn, and the daily screen gets shorter. The comparison is honest about the fallbacks instead of hiding them. Trade-off: this reverses D10's "no JavaScript", for a script that only adds feedback. Model text is still escaped; only backticks become `<code>`.
+- **Agent's role:** the agent walked every page in a headless browser on desktop and phone, with a fake OpenAI server and with no key, and listed the problems. I asked for a way to manage learners that didn't make the app heavier; the agent proposed the tabs.
+- **Commits:** _filled in by the commit that follows this one_
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 _Filled in at the end._

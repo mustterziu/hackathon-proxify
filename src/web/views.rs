@@ -23,6 +23,9 @@ pub struct Chrome {
     pub chaos_on: bool,
     pub agent_label: String,
     pub agent_on: bool,
+    /// A provider key is set. `agent_on` can still be false while the
+    /// circuit breaker is open.
+    pub ai_configured: bool,
 }
 
 impl Chrome {
@@ -38,6 +41,7 @@ impl Chrome {
             chaos_on: chaos != ChaosMode::Off,
             agent_label: status.client,
             agent_on: healthy,
+            ai_configured: status.configured,
         }
     }
 }
@@ -105,6 +109,7 @@ pub fn skill_names(app: &App) -> Vec<String> {
 
 pub struct LearnerCard {
     pub id: String,
+    pub initials: String,
     pub name: String,
     pub goal: String,
     pub percent: u32,
@@ -204,10 +209,31 @@ pub struct ChangeView {
     pub time: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Plan,
+    Profile,
+}
+
+/// "45 min a day: finish Mon 3 May, 61 days sooner".
+pub struct FinishOption {
+    pub minutes: u16,
+    pub finish: String,
+    pub sooner: String,
+}
+
 #[derive(Template)]
 #[template(path = "learner.html")]
 pub struct LearnerPage {
     pub chrome: Chrome,
+    pub tab: Tab,
+    pub just_saved: bool,
+    pub initials: String,
+    pub created: String,
+    pub faster: Vec<FinishOption>,
+    pub done_list: Vec<StepRow>,
+    pub upcoming: Vec<StepRow>,
+    pub later: Vec<StepRow>,
     pub id: String,
     pub name: String,
     pub summary: String,
@@ -218,7 +244,6 @@ pub struct LearnerPage {
     pub gaps: Vec<GapRow>,
     pub met: Vec<String>,
     pub removed: Vec<(u32, String)>,
-    pub steps: Vec<StepRow>,
     pub total: String,
     pub saved: String,
     pub finish: String,
@@ -290,7 +315,29 @@ pub fn step_row(
     })
 }
 
-pub fn learner_page(app: &App, learner: &Learner, snapshot: &Snapshot) -> LearnerPage {
+/// Upcoming steps shown before the rest folds away.
+const UPCOMING_SHOWN: usize = 8;
+
+pub fn initials(name: &str) -> String {
+    let letters: String = name
+        .split_whitespace()
+        .filter_map(|w| w.chars().next())
+        .take(2)
+        .collect();
+    if letters.is_empty() {
+        "?".into()
+    } else {
+        letters.to_uppercase()
+    }
+}
+
+pub fn learner_page(
+    app: &App,
+    learner: &Learner,
+    snapshot: &Snapshot,
+    tab: Tab,
+    just_saved: bool,
+) -> LearnerPage {
     let profile = &learner.profile;
     let graph = &snapshot.graph;
     let journey = &learner.journey;
@@ -376,12 +423,14 @@ pub fn learner_page(app: &App, learner: &Learner, snapshot: &Snapshot) -> Learne
         .map(|r| (r.skill.0, graph.name(r.skill).to_owned()))
         .collect();
 
-    let steps: Vec<StepRow> = snapshot
+    let (done_list, open): (Vec<StepRow>, Vec<StepRow>) = snapshot
         .path
         .steps
         .iter()
         .filter_map(|s| step_row(snapshot, learner, s.key, next))
-        .collect();
+        .partition(|row| row.is_done);
+    let mut upcoming = open;
+    let later = upcoming.split_off(UPCOMING_SHOWN.min(upcoming.len()));
 
     let schedule = &snapshot.schedule;
     let (pace, pace_class) = match schedule.pace {
@@ -425,6 +474,22 @@ pub fn learner_page(app: &App, learner: &Learner, snapshot: &Snapshot) -> Learne
         })
         .collect();
 
+    // A few bigger daily budgets, and how much sooner each one finishes.
+    let faster = [30u16, 45, 60, 90]
+        .into_iter()
+        .filter(|m| *m > profile.minutes_per_day)
+        .take(2)
+        .filter_map(|m| {
+            let finish = crate::domain::schedule::finish_date(&snapshot.path, journey, m, today);
+            let days = (schedule.finish - finish).whole_days();
+            (days > 0).then(|| FinishOption {
+                minutes: m,
+                finish: format_date(finish),
+                sooner: format!("{days} day{} sooner", if days == 1 { "" } else { "s" }),
+            })
+        })
+        .collect();
+
     let change = journey.last_change.as_ref().map(|c| {
         let label = |k: &StepKey| snapshot.step_label(*k);
         ChangeView {
@@ -454,7 +519,21 @@ pub fn learner_page(app: &App, learner: &Learner, snapshot: &Snapshot) -> Learne
     };
 
     LearnerPage {
-        chrome: Chrome::new(app, format!("/learners/{}", profile.id)),
+        chrome: Chrome::new(
+            app,
+            match tab {
+                Tab::Plan => format!("/learners/{}", profile.id),
+                Tab::Profile => format!("/learners/{}/profile", profile.id),
+            },
+        ),
+        tab,
+        just_saved,
+        initials: initials(&profile.name),
+        created: format_date(profile.created_at.date()),
+        faster,
+        done_list,
+        upcoming,
+        later,
         id: profile.id.to_string(),
         name: profile.name.clone(),
         summary: profile.summary.clone(),
@@ -466,7 +545,6 @@ pub fn learner_page(app: &App, learner: &Learner, snapshot: &Snapshot) -> Learne
         met,
         removed,
         next: next.and_then(|k| step_row(snapshot, learner, k, next)),
-        steps,
         total: format_minutes(schedule.remaining_minutes),
         saved: if snapshot.path.minutes_saved() > 0 {
             format_minutes(snapshot.path.minutes_saved())
@@ -510,6 +588,11 @@ pub struct StepPage {
     pub note: StepNote,
     pub badge: Badge,
     pub session_minutes: u16,
+    /// The neighbours on the path, as (key, label).
+    pub prev: Option<(String, String)>,
+    pub after: Option<(String, String)>,
+    /// The self-check came back with statements unticked.
+    pub unchecked: bool,
 }
 
 #[derive(Template)]
@@ -557,7 +640,10 @@ pub struct MovePage {
     pub learner_id: String,
     pub key: String,
     pub title: String,
-    pub options: Vec<Choice>,
+    /// Earlier open steps it may go in front of.
+    pub allowed: Vec<Choice>,
+    /// Earlier open steps it can't pass: still offered, so Bridge can say why.
+    pub blocked: Vec<Choice>,
 }
 
 #[derive(Template)]
@@ -619,5 +705,54 @@ impl From<&CallRecord> for CallRow {
             detail: call.source.explain(),
             attempts: call.attempts.clone(),
         }
+    }
+}
+
+/// Escapes text for HTML and turns `backticks` into <code>. Models write
+/// code in questions and notes; this keeps it readable without trusting
+/// any markup they send.
+pub fn rich(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 16);
+    for (i, part) in text.split('`').enumerate() {
+        let odd = i % 2 == 1;
+        if odd {
+            out.push_str("<code>");
+        }
+        for c in part.chars() {
+            match c {
+                '&' => out.push_str("&amp;"),
+                '<' => out.push_str("&lt;"),
+                '>' => out.push_str("&gt;"),
+                '"' => out.push_str("&quot;"),
+                '\'' => out.push_str("&#39;"),
+                c => out.push(c),
+            }
+        }
+        if odd {
+            out.push_str("</code>");
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rich_escapes_and_marks_code() {
+        assert_eq!(
+            rich("use `x < y` & go"),
+            "use <code>x &lt; y</code> &amp; go"
+        );
+        assert_eq!(rich("<script>"), "&lt;script&gt;");
+        assert_eq!(rich("odd `tick"), "odd <code>tick</code>");
+    }
+
+    #[test]
+    fn initials_from_names() {
+        assert_eq!(initials("Ana Silva"), "AS");
+        assert_eq!(initials("bo"), "B");
+        assert_eq!(initials("  "), "?");
     }
 }

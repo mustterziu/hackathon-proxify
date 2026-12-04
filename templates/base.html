@@ -12,10 +12,12 @@
   <nav>
     <a href="/"{% if chrome.path == "/" %} aria-current="page"{% endif %}>Learners</a>
     <a href="/new"{% if chrome.path == "/new" %} aria-current="page"{% endif %}>New learner</a>
-    <a href="/agent"{% if chrome.path == "/agent" %} aria-current="page"{% endif %}>Agent <span class="dot {% if chrome.agent_on %}on{% else %}off{% endif %}" title="{{ chrome.agent_label }}"></span></a>
+    <a href="/agent"{% if chrome.path == "/agent" %} aria-current="page"{% endif %}>Agent</a>
   </nav>
+  <a class="ai-pill {% if chrome.agent_on %}on{% else if chrome.ai_configured %}paused{% else %}off{% endif %}" href="/agent#ai" title="{{ chrome.agent_label }}"><span class="dot" aria-hidden="true"></span>{% if chrome.agent_on %}AI on{% else if chrome.ai_configured %}AI paused{% else %}AI off{% endif %}</a>
 </header>
 <div class="demo-bar">
+  <span class="demo-label">Demo tools</span>
   <span>Today is <strong>{{ chrome.today }}</strong>{% if chrome.clock_offset != 0 %} <span class="tag">demo clock +{{ chrome.clock_offset }} d</span>{% endif %}</span>
   <form method="post" action="/clock" class="inline">
     <input type="hidden" name="back" value="{{ chrome.path }}">
@@ -27,6 +29,25 @@
 <main>
 {% block content %}{% endblock %}
 </main>
+<div class="busy" id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span id="busy-text">Working…</span></div>
+<script>
+// Agent calls can take a few seconds. Show what is happening, but only if
+// the page hasn't changed after a short wait, so fast answers don't flash.
+(() => {
+  const box = document.getElementById('busy'), text = document.getElementById('busy-text');
+  let timer;
+  const show = msg => { clearTimeout(timer); timer = setTimeout(() => { text.textContent = msg; box.hidden = false; }, 400); };
+  document.addEventListener('submit', e => {
+    const msg = (e.submitter && e.submitter.dataset.busy) || e.target.dataset.busy;
+    if (msg) show(msg);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-busy]');
+    if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) show(a.dataset.busy);
+  });
+  window.addEventListener('pageshow', () => { clearTimeout(timer); box.hidden = true; });
+})();
+</script>
 <footer>Bridge · built in Rust for the Proxify “Go beyond your stack” hackathon · <a href="/agent">agent status</a> · <a href="/api/agent">JSON API</a></footer>
 </body>
 </html>

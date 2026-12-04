@@ -8,21 +8,39 @@
     <form method="post" action="/demo" class="inline"><button class="primary">Try it with a demo learner</button></form>
     <a class="button" href="/new">Start from your own profile</a>
   </div>
+  <ol class="how">
+    <li><strong>Profile</strong> Your skills and levels, typed in or drafted from a bio.</li>
+    <li><strong>Gap</strong> What your goal needs that you don’t have. Edit it freely.</li>
+    <li><strong>Path</strong> Ordered steps with time estimates and a daily schedule.</li>
+    <li><strong>Progress</strong> Finish steps with a quick check; the plan adapts.</li>
+  </ol>
 </section>
 
 {% if learners.is_empty() %}
 <p class="empty">No learners yet. The demo learner is a TypeScript developer moving to Go backends.</p>
 {% else %}
-<h2>Learners</h2>
+<div class="section-head">
+  <h2>Learners</h2>
+  <span class="small muted">{{ learners.len() }} saved on this server</span>
+</div>
 <div class="cards">
 {% for l in learners %}
-  <a class="card learner-card" href="/learners/{{ l.id }}">
-    <h3>{{ l.name }}</h3>
-    <p class="muted">{{ l.goal }}</p>
-    <div class="progress" role="progressbar" aria-valuenow="{{ l.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ l.percent }}%"></span></div>
-    <p class="small">{{ l.percent }}% done · next: {{ l.next }} · finish {{ l.finish }}</p>
-  </a>
+  <article class="card learner-card">
+    <a class="cover" href="/learners/{{ l.id }}">
+      <span class="avatar" aria-hidden="true">{{ l.initials }}</span>
+      <span><strong class="card-title">{{ l.name }}</strong><span class="muted small block">{{ l.goal }}</span></span>
+    </a>
+    <div class="progress" role="progressbar" aria-label="{{ l.name }} progress" aria-valuenow="{{ l.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ l.percent }}%"></span></div>
+    <p class="small">{{ l.percent }}% · next: {{ l.next }}</p>
+    <p class="small muted">Finish {{ l.finish }}</p>
+    <div class="card-links">
+      <a href="/learners/{{ l.id }}">Open plan</a>
+      <a href="/learners/{{ l.id }}/profile">Edit profile</a>
+    </div>
+  </article>
 {% endfor %}
 </div>
 {% endif %}
+
+{% include "ai_panel.html" %}
 {% endblock %}

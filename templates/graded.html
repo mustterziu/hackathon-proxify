@@ -13,14 +13,14 @@
   </section>
   {% for mark in marks %}
     <section class="card mark {% if mark.correct %}pass{% else %}fail{% endif %}">
-      <p class="q">{{ mark.question }}</p>
+      <p class="q">{{ crate::web::views::rich(mark.question)|safe }}</p>
       <p class="answer">{{ mark.answer }}</p>
-      <p>{% if mark.correct %}✓{% else %}✗{% endif %} {{ mark.feedback }}</p>
+      <p>{% if mark.correct %}✓{% else %}✗{% endif %} {{ crate::web::views::rich(mark.feedback)|safe }}</p>
     </section>
   {% endfor %}
   <div class="actions">
     {% if passed %}<a class="button primary" href="/learners/{{ learner_id }}">Back to the path</a>
-    {% else %}<form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/quiz" class="inline"><button class="primary">Try new questions</button></form>
+    {% else %}<form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/quiz" class="inline"><button class="primary" data-busy="Writing new questions…">Try new questions</button></form>
     <a class="button" href="/learners/{{ learner_id }}/steps/{{ key }}">Study more first</a>{% endif %}
   </div>
 {% else %}
@@ -32,7 +32,7 @@
       <input type="hidden" name="graded" value="true">
       {% for q in questions %}<input type="hidden" name="question" value="{{ q }}">{% endfor %}
       {% for a in answers %}<input type="hidden" name="answer" value="{{ a }}">{% endfor %}
-      <button class="primary">Grade again</button>
+      <button class="primary" data-busy="Grading your answers…">Grade again</button>
     </form>
   </section>
 {% endif %}

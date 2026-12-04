@@ -3,6 +3,7 @@
 {% block title %}{{ step.skill }} → {{ step.level }}{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="/learners/{{ learner_id }}">← {{ learner_name }}’s path</a></p>
+{% if unchecked %}<p class="flash warn">Not finished yet: tick every statement once it’s true for you. Study a little more and take the check again.</p>{% endif %}
 <section class="step-head">
   <h1>{{ step.skill }} <span class="muted">→</span> {{ step.level }}</h1>
   <p class="lead">At this level you can {{ can_do }}</p>
@@ -22,14 +23,14 @@
     <div class="card-head"><h2>How to approach it</h2>{% call m::badge(badge) %}{% endcall %}</div>
     {% if !note.skip.is_empty() %}
       <h3>Skim, you know this</h3>
-      <ul>{% for s in note.skip %}<li>{{ s }}</li>{% endfor %}</ul>
+      <ul>{% for s in note.skip %}<li>{{ crate::web::views::rich(s)|safe }}</li>{% endfor %}</ul>
     {% endif %}
     <h3>Focus on</h3>
-    <ul>{% for s in note.focus %}<li>{{ s }}</li>{% endfor %}</ul>
+    <ul>{% for s in note.focus %}<li>{{ crate::web::views::rich(s)|safe }}</li>{% endfor %}</ul>
     <h3>First {{ session_minutes }}-minute session</h3>
-    <p>{{ note.first_session }}</p>
+    <p>{{ crate::web::views::rich(note.first_session)|safe }}</p>
     <h3>Watch out for</h3>
-    <p>{{ note.pitfall }}</p>
+    <p>{{ crate::web::views::rich(note.pitfall)|safe }}</p>
     {% call m::badge_line(badge) %}{% endcall %}
   </section>
 </div>
@@ -46,7 +47,7 @@
         <button>Log session</button>
       </form>
       <form method="post" action="/learners/{{ learner_id }}/steps/{{ step.key }}/quiz">
-        <button class="primary">Check what I know</button>
+        <button class="primary" data-busy="Writing your questions…">Check what I know</button>
       </form>
       <p class="small muted">Three short questions. Pass two to finish the step with proof.</p>
       <form method="post" action="/learners/{{ learner_id }}/steps/{{ step.key }}/complete">
@@ -61,4 +62,8 @@
   </section>
 </aside>
 </div>
+<nav class="step-nav" aria-label="Neighbouring steps">
+  {% if let Some((k, label)) = prev %}<a href="/learners/{{ learner_id }}/steps/{{ k }}" data-busy="Preparing your step…">← {{ label }}</a>{% else %}<span></span>{% endif %}
+  {% if let Some((k, label)) = after %}<a href="/learners/{{ learner_id }}/steps/{{ k }}" data-busy="Preparing your step…">{{ label }} →</a>{% endif %}
+</nav>
 {% endblock %}

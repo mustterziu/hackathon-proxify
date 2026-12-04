@@ -3,7 +3,7 @@
 
 use askama::Template;
 use axum::Form;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 
 use super::error::WebError;
@@ -71,6 +71,7 @@ pub async fn home(State(app): State<App>) -> PageResult {
         let next = learner.journey.next_step(&snapshot.path);
         learners.push(LearnerCard {
             id: learner.profile.id.to_string(),
+            initials: super::views::initials(&learner.profile.name),
             name: learner.profile.name.clone(),
             goal: snapshot.goal_title.clone(),
             percent: snapshot.stats.percent(),
@@ -186,7 +187,7 @@ async fn read_goal(app: &App, profile: &mut Profile, form: &Fields) -> Result<()
 
 pub async fn create_learner(State(app): State<App>, form: FormFields) -> PageResult {
     let form = fields(form);
-    let name = match form.get("name") {
+    let name = match clip(form.get("name"), MAX_NAME) {
         "" => "Learner",
         name => name,
     };
@@ -196,7 +197,7 @@ pub async fn create_learner(State(app): State<App>, form: FormFields) -> PageRes
             role_id: String::new(),
         },
     );
-    profile.summary = form.get("summary").to_owned();
+    profile.summary = clip(form.get("summary"), MAX_SUMMARY).to_owned();
     profile.minutes_per_day = form.get("minutes").parse().unwrap_or(20).clamp(5, 240);
 
     let (names, levels, years) = (form.all("skill"), form.all("level"), form.all("years"));
@@ -247,12 +248,70 @@ pub async fn demo(State(app): State<App>) -> PageResult {
 pub async fn learner(State(app): State<App>, Path(id): Path<ProfileId>) -> PageResult {
     let learner = app.learner(id).await?;
     let snapshot = app.snapshot(&learner)?;
-    render(learner_page(&app, &learner, &snapshot))
+    render(learner_page(&app, &learner, &snapshot, Tab::Plan, false))
+}
+
+#[derive(serde::Deserialize, Default)]
+pub struct Notice {
+    saved: Option<String>,
+}
+
+/// The second tab: who the learner is and what they're aiming for.
+pub async fn profile(
+    State(app): State<App>,
+    Path(id): Path<ProfileId>,
+    Query(notice): Query<Notice>,
+) -> PageResult {
+    let learner = app.learner(id).await?;
+    let snapshot = app.snapshot(&learner)?;
+    let saved = notice.saved.is_some();
+    render(learner_page(&app, &learner, &snapshot, Tab::Profile, saved))
+}
+
+fn to_profile(id: ProfileId) -> PageResult {
+    to(format!("/learners/{id}/profile?saved=1"))
+}
+
+pub async fn edit_details(
+    State(app): State<App>,
+    Path(id): Path<ProfileId>,
+    form: FormFields,
+) -> PageResult {
+    let form = fields(form);
+    let name = clip(form.get("name"), MAX_NAME).to_owned();
+    let summary = clip(form.get("summary"), MAX_SUMMARY).to_owned();
+    let minutes = form.get("minutes").parse().unwrap_or(20).clamp(5, 240);
+    app.update(id, "You edited your details", |l| {
+        if !name.is_empty() {
+            l.profile.name = name;
+        }
+        l.profile.summary = summary;
+        l.profile.minutes_per_day = minutes;
+        Ok(())
+    })
+    .await?;
+    to_profile(id)
+}
+
+pub async fn reset_progress(State(app): State<App>, Path(id): Path<ProfileId>) -> PageResult {
+    app.reset_progress(id).await?;
+    back(id)
 }
 
 pub async fn delete_learner(State(app): State<App>, Path(id): Path<ProfileId>) -> PageResult {
     app.store.delete(id).await?;
     to("/")
+}
+
+const MAX_NAME: usize = 80;
+const MAX_SUMMARY: usize = 400;
+
+/// Trims and cuts free text to at most `max` characters.
+fn clip(text: &str, max: usize) -> &str {
+    let text = text.trim();
+    text.char_indices()
+        .nth(max)
+        .map_or(text, |(i, _)| &text[..i])
 }
 
 fn back(id: ProfileId) -> PageResult {
@@ -267,7 +326,7 @@ pub async fn set_skill(
     let form = fields(form);
     let name = form.get("skill").to_owned();
     if name.is_empty() {
-        return back(id);
+        return to_profile(id);
     }
     let level = form.level("level");
     let years = form.get("years").parse().unwrap_or(0.0);
@@ -281,7 +340,7 @@ pub async fn set_skill(
         Ok(())
     })
     .await?;
-    back(id)
+    to_profile(id)
 }
 
 pub async fn remove_skill(
@@ -299,7 +358,7 @@ pub async fn remove_skill(
         Ok(())
     })
     .await?;
-    back(id)
+    to_profile(id)
 }
 
 pub async fn set_goal(
@@ -420,9 +479,15 @@ async fn step_context(app: &App, id: ProfileId, key: StepKey) -> Result<StepCont
     })
 }
 
+#[derive(serde::Deserialize, Default)]
+pub struct StepQuery {
+    unchecked: Option<String>,
+}
+
 pub async fn step(
     State(app): State<App>,
     Path((id, key)): Path<(ProfileId, StepKey)>,
+    Query(query): Query<StepQuery>,
 ) -> PageResult {
     let ctx = step_context(&app, id, key).await?;
     let (learner, snapshot) = (&ctx.learner, &ctx.snapshot);
@@ -430,7 +495,16 @@ pub async fn step(
     let next = learner.journey.next_step(&snapshot.path).map(|s| s.key);
     let note = app.step_note(learner, snapshot, key).await?;
     let graph = &snapshot.graph;
+    let steps = &snapshot.path.steps;
+    let at = steps.iter().position(|s| s.key == key).unwrap_or(0);
+    let neighbour = |i: Option<usize>| {
+        i.and_then(|i| steps.get(i))
+            .map(|s| (s.key.to_string(), snapshot.step_label(s.key)))
+    };
     render(StepPage {
+        prev: neighbour(at.checked_sub(1)),
+        after: neighbour(Some(at + 1)),
+        unchecked: query.unchecked.is_some(),
         chrome: Chrome::new(&app, format!("/learners/{id}/steps/{key}")),
         learner_id: id.to_string(),
         learner_name: learner.profile.name.clone(),
@@ -552,7 +626,7 @@ pub async fn answers(
             .await?;
             return back(id);
         }
-        return to(format!("/learners/{id}/steps/{key}"));
+        return to(format!("/learners/{id}/steps/{key}?unchecked=1"));
     }
 
     if questions.is_empty() || questions.len() != answers.len() {
@@ -614,24 +688,32 @@ pub async fn move_form(
     Path((id, key)): Path<(ProfileId, StepKey)>,
 ) -> PageResult {
     let ctx = step_context(&app, id, key).await?;
-    let options = ctx
-        .snapshot
-        .path
+    let path = &ctx.snapshot.path;
+    // Only earlier, unfinished steps: moving later is never what people ask.
+    let (mut allowed, mut blocked) = (Vec::new(), Vec::new());
+    for s in path
         .steps
         .iter()
-        .filter(|s| s.key != key && !ctx.learner.journey.is_done(s.key))
-        .map(|s| Choice {
+        .take_while(|s| s.key != key)
+        .filter(|s| !ctx.learner.journey.is_done(s.key))
+    {
+        let choice = Choice {
             value: s.key.to_string(),
             label: ctx.snapshot.step_label(s.key),
             selected: false,
-        })
-        .collect();
+        };
+        match path.check_move(key, s.key) {
+            Some(MoveCheck::Allowed { .. }) => allowed.push(choice),
+            _ => blocked.push(choice),
+        }
+    }
     render(MovePage {
         chrome: Chrome::new(&app, format!("/learners/{id}/steps/{key}/move")),
         learner_id: id.to_string(),
         key: key.to_string(),
         title: ctx.title,
-        options,
+        allowed,
+        blocked,
     })
 }
 

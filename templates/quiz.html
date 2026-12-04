@@ -12,17 +12,17 @@
     {% for q in questions %}
       <div class="question">
         <input type="hidden" name="question" value="{{ q }}">
-        <label><span class="q">{{ loop.index }}. {{ q }}</span>
+        <label><span class="q">{{ loop.index }}. {{ crate::web::views::rich(q)|safe }}</span>
           <textarea name="answer" rows="3" required></textarea>
         </label>
       </div>
     {% endfor %}
-    <button class="primary">Grade my answers</button>
+    <button class="primary" data-busy="Grading your answers…">Grade my answers</button>
   {% else %}
-    <p class="muted">The agent isn’t available, so this is a self-check. Tick each statement that is true for you; all of them finishes the step on your word.</p>
+    <p class="muted">This is a self-check, because no AI model is answering right now. Tick each statement that is true for you; ticking all of them finishes the step on your word.</p>
     {% for q in questions %}
       <input type="hidden" name="question" value="{{ q }}">
-      <label class="check"><input type="checkbox" name="check" value="{{ loop.index }}"> {{ q }}</label>
+      <label class="check"><input type="checkbox" name="check" value="{{ loop.index }}"> <span>{{ crate::web::views::rich(q)|safe }}</span></label>
     {% endfor %}
     <button class="primary">Done</button>
   {% endif %}

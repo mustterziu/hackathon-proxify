@@ -24,12 +24,13 @@
       </tbody>
     </table>
   </section>
+  {% include "ai_panel.html" %}
 </div>
 <aside class="side-col">
   <section class="card">
     <h2>Connection</h2>
     <p><strong>{{ client }}</strong></p>
-    {% if !configured %}<p class="note">No <code>ANTHROPIC_API_KEY</code> set. Every feature still works on its built-in answer.</p>{% endif %}
+    {% if !configured %}<p class="note">No API key set. Every feature still works on its built-in answer; see below for what a key adds.</p>{% endif %}
     <p class="pill {% if breaker_open %}warn{% else %}ok{% endif %}">Circuit breaker: {{ breaker }}</p>
     <form method="post" action="/agent/reset"><button class="link">Reset breaker and journal</button></form>
   </section>

@@ -9,7 +9,8 @@
   <p class="muted">A LinkedIn summary, a CV paragraph or a few lines about your work. The agent drafts your skill profile from it; you review everything before it is saved.</p>
   <form method="post" action="/intake">
     <textarea name="bio" rows="5" placeholder="Six years building React and Node.js apps in TypeScript. Lately I want to move to backend work in Go…"></textarea>
-    <button>Draft my profile</button>
+    <button data-busy="Reading your bio…">Draft my profile</button>
+    {% if !chrome.ai_configured %}<p class="small muted">AI is off, so the draft comes from keyword matching: it finds skill names and years. Check the levels before you save. <a href="/agent#ai">What AI adds</a></p>{% endif %}
   </form>
 </section>
 
@@ -17,10 +18,10 @@
   <h2>2. Your skills</h2>
   {% if let Some(b) = badge %}{% call m::badge_line(b) %}{% endcall %}{% endif %}
   <div class="grid two">
-    <label>Name <input name="name" value="{{ name }}" placeholder="Your name"></label>
+    <label>Name <input name="name" maxlength="80" value="{{ name }}" placeholder="Your name"></label>
     <label>Minutes a day <input name="minutes" type="number" min="5" max="240" value="{{ minutes }}"></label>
   </div>
-  <label>Summary <input name="summary" value="{{ summary }}" placeholder="One line about your background"></label>
+  <label>Summary <input name="summary" maxlength="400" value="{{ summary }}" placeholder="One line about your background"></label>
 
   <table class="skills-input">
     <thead><tr><th>Skill</th><th>Level</th><th>Years</th><th></th></tr></thead>
@@ -50,7 +51,7 @@
       <input name="goal_text" value="{{ goal_hint }}" placeholder="Ship a small CLI tool in Rust that talks to our Postgres">
     </label>
   </fieldset>
-  <button class="primary">Build my path</button>
+  <button class="primary" data-busy="Building your path…">Build my path</button>
 </form>
 
 <datalist id="skill-names">{% for s in skills %}<option value="{{ s }}">{% endfor %}</datalist>

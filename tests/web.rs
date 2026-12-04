@@ -385,3 +385,126 @@ async fn user_text_is_escaped() {
     assert!(!page.contains("<script>alert(1)</script>"));
     assert!(page.contains("alert(1)"));
 }
+
+#[tokio::test]
+async fn learners_can_be_edited_reset_and_deleted() {
+    let app = app_with(Arc::new(good_model()), ChaosSwitch::default());
+    let learner = demo(&app).await;
+    let id = learner.trim_start_matches("/learners/").to_owned();
+
+    // The profile tab holds the management forms.
+    let (status, page) = get(&app, &format!("{learner}/profile")).await;
+    assert_eq!(status, StatusCode::OK);
+    for expected in [
+        "Save details",
+        "Reset progress",
+        "Delete learner",
+        "Change goal",
+    ] {
+        assert!(
+            page.contains(expected),
+            "profile tab is missing {expected:?}"
+        );
+    }
+
+    // Edit name, summary and daily minutes; an over-long name is cut.
+    let long = "S".repeat(200);
+    let form = format!("name={long}&summary=Moving+to+Go&minutes=45");
+    let (status, _, location) = post_form(&app, &format!("{learner}/details"), &form).await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location.unwrap(), format!("{learner}/profile?saved=1"));
+    let (_, view) = json_request(&app, "GET", &format!("/api/learners/{id}"), Value::Null).await;
+    assert_eq!(view["profile"]["name"].as_str().unwrap().len(), 80);
+    assert_eq!(view["profile"]["summary"], "Moving to Go");
+    assert_eq!(view["profile"]["minutes_per_day"], 45);
+    let (_, page) = get(&app, &format!("{learner}/profile?saved=1")).await;
+    assert!(page.contains("Saved."));
+
+    // Finish a step, then reset: progress goes, skills and goal stay.
+    let (_, plan) = get(&app, &learner).await;
+    let key = first_step(&plan);
+    post_form(&app, &format!("{learner}/steps/{key}/complete"), "").await;
+    let (_, view) = json_request(&app, "GET", &format!("/api/learners/{id}"), Value::Null).await;
+    assert_eq!(view["completed"].as_array().unwrap().len(), 1);
+    let (status, _, _) = post_form(&app, &format!("{learner}/reset"), "").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    let (_, view) = json_request(&app, "GET", &format!("/api/learners/{id}"), Value::Null).await;
+    assert!(view["completed"].as_array().unwrap().is_empty());
+    assert!(!view["profile"]["skills"].as_object().unwrap().is_empty());
+
+    // Delete: gone from the list and from its own URL.
+    let (status, _, location) = post_form(&app, &format!("{learner}/delete"), "").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location.as_deref(), Some("/"));
+    let (status, _) = get(&app, &learner).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (_, home) = get(&app, "/").await;
+    assert!(!home.contains(&id));
+}
+
+#[tokio::test]
+async fn an_unfinished_self_check_says_what_to_do() {
+    let app = app_with(Arc::new(good_model()), ChaosSwitch::default());
+    let learner = demo(&app).await;
+    let (_, page) = get(&app, &learner).await;
+    let step = format!("{learner}/steps/{}", first_step(&page));
+    let form = "graded=false&question=A&question=B&check=1";
+    let (status, _, location) = post_form(&app, &format!("{step}/answers"), form).await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    let location = location.unwrap();
+    assert!(location.ends_with("?unchecked=1"));
+    let (_, body) = get(&app, &location).await;
+    assert!(body.contains("Not finished yet"));
+}
+
+#[tokio::test]
+async fn the_first_step_has_nowhere_earlier_to_go() {
+    let app = app_with(Arc::new(good_model()), ChaosSwitch::default());
+    let learner = demo(&app).await;
+    let (_, page) = get(&app, &learner).await;
+    let (status, body) = get(&app, &format!("{learner}/steps/{}/move", first_step(&page))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("nowhere earlier"));
+}
+
+#[tokio::test]
+async fn pages_say_what_works_with_and_without_ai() {
+    let offline = app_with(
+        Arc::new(bridge::agent::client::Offline),
+        ChaosSwitch::default(),
+    );
+    let (_, home) = get(&offline, "/").await;
+    assert!(home.contains("AI off"));
+    assert!(home.contains("Running without AI"));
+    assert!(home.contains("With an AI key"));
+    let (_, new) = get(&offline, "/new").await;
+    assert!(new.contains("keyword matching"));
+
+    let online = app_with(Arc::new(good_model()), ChaosSwitch::default());
+    let (_, agent) = get(&online, "/agent").await;
+    assert!(agent.contains("AI on"));
+    assert!(agent.contains("AI is connected"));
+}
+
+#[tokio::test]
+async fn backticks_in_model_text_become_code_and_stay_escaped() {
+    let model = Scripted::responder(|request| match request.task {
+        "make_quiz" => Ok(json!({"questions": [
+            "What does `fmt.Println` print?", "Why <b>not</b> `panic`?", "Q3?"
+        ]})
+        .to_string()),
+        _ => Err(LlmError::Empty),
+    });
+    let app = app_with(Arc::new(model), ChaosSwitch::default());
+    let learner = demo(&app).await;
+    let (_, page) = get(&app, &learner).await;
+    let (_, quiz, _) = post_form(
+        &app,
+        &format!("{learner}/steps/{}/quiz", first_step(&page)),
+        "",
+    )
+    .await;
+    assert!(quiz.contains("<code>fmt.Println</code>"));
+    assert!(quiz.contains("&lt;b&gt;not&lt;/b&gt;"));
+    assert!(!quiz.contains("<b>not</b>"));
+}

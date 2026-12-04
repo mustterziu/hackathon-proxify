@@ -1,0 +1,23 @@
+<section class="card ai-panel" id="ai">
+  <div class="card-head">
+    <h2>{% if chrome.ai_configured %}AI is connected{% else %}Running without AI{% endif %}</h2>
+    {% if chrome.ai_configured %}<span class="pill {% if chrome.agent_on %}ok{% else %}warn{% endif %}">{{ chrome.agent_label }}</span>{% else %}<span class="pill">Built-in mode</span>{% endif %}
+  </div>
+  <p class="small">The plan itself never needs AI: gaps, path order, time estimates, schedule and progress come from the skill graph and give the same answer every time. AI adds the parts that need reading and writing.</p>
+  <table class="compare">
+    <thead><tr><th></th><th>Without a key</th><th>With an AI key</th></tr></thead>
+    <tbody>
+      <tr><th>Profile from a bio</th><td>Finds skill names and years by keyword</td><td>Reads the whole text, judges levels, quotes the evidence</td></tr>
+      <tr><th>Goal in your own words</th><td>Matches skills it recognises</td><td>Turns any sentence into skills and target levels</td></tr>
+      <tr><th>Step guidance</th><td>A general plan for the level</td><td>Advice built on what you already know</td></tr>
+      <tr><th>Checks</th><td>Self-check: tick what’s true</td><td>Written questions, graded with feedback</td></tr>
+      <tr><th>Moving a step</th><td>Rule check and a rule-of-thumb opinion</td><td>Rule check and an answer to your reason</td></tr>
+      <tr><th>Path changes</th><td>A plain list of what changed</td><td>A short note on why</td></tr>
+    </tbody>
+  </table>
+  {% if chrome.ai_configured %}
+    <p class="small muted">Every answer is marked <span class="badge ai">AI</span> or <span class="badge fallback">Built-in</span>. If the model fails or is slow, you get the built-in answer instead of an error.</p>
+  {% else %}
+    <p class="small muted">To connect a model, set <code>OPENAI_API_KEY</code> or <code>ANTHROPIC_API_KEY</code> before starting Bridge. Keys are read at startup and never stored or logged.</p>
+  {% endif %}
+</section>

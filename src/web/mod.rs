@@ -34,6 +34,9 @@ pub fn router(app: App) -> Router {
         .route("/demo", post(pages::demo))
         .route("/learners", post(pages::create_learner))
         .route(learner, get(pages::learner))
+        .route(&format!("{learner}/profile"), get(pages::profile))
+        .route(&format!("{learner}/details"), post(pages::edit_details))
+        .route(&format!("{learner}/reset"), post(pages::reset_progress))
         .route(&format!("{learner}/delete"), post(pages::delete_learner))
         .route(&format!("{learner}/skills"), post(pages::set_skill))
         .route(
