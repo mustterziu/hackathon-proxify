@@ -15,7 +15,7 @@ git log --oneline -- .worklog/README.md
 | Interface (API, CLI, UI, other) | Server-rendered web UI plus a JSON API |
 | Coding agent(s) and model(s) | Claude Code (cloud sessions) |
 | LLM used in the agent feature | Anthropic Claude via the Messages API (model configurable with `BRIDGE_MODEL`) |
-| Extensions built, if any | Filled in as they land |
+| Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D10); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph |
 
 ## Decisions
 
