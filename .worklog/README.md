@@ -172,7 +172,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (c). `unsafe` is forbidden. Casts became `try_from` or saturating helpers; the few safe casts say why next to the code. `learner_page` went from 218 lines to helpers. CI also builds the docs with warnings as errors.
 - **Why:** `#[expect]` fails the build once the reason no longer applies, so an exception can't quietly outlive its cause. Trade-off: some ceremony around casts that were in practice safe.
 - **Agent's role:** I asked for a final audit against the scoring rules. The agent measured the pedantic warnings, proposed (c), and wrote the convention into `CLAUDE.md` so later sessions keep it.
-- **Commits:** _filled in by the next commit_
+- **Commits:** 5c07024
 - **Looking back:** _to fill in at the end_
 
 ### D14. Show the AI and the built-in answer side by side
@@ -184,7 +184,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** (b). The step note's fallback is built from the same inputs as the prompt, so the comparison is fair and costs no extra model call. After a step is done, Bridge now says what comes next, on the plan and on the result page.
 - **Why:** one screen in the video shows the agent's value directly. Trade-off: one more query parameter on the step page.
 - **Agent's role:** the agent proposed it while mapping each scoring criterion to a screen, and checked both views in a browser.
-- **Commits:** _filled in by the next commit_
+- **Commits:** 5c07024
 - **Looking back:** _to fill in at the end_
 
 ## Anything else

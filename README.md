@@ -6,6 +6,15 @@ Built for the Proxify "Go beyond your stack" hackathon.
 
 **Stack:** Rust 2024 (axum, askama, rusqlite, reqwest, tokio). **LLM:** Anthropic Claude (Messages API) or OpenAI (Chat Completions API), whichever key you set.
 
+## For judges: where to look
+
+| What is scored | Where it shows |
+|---|---|
+| **The five capabilities** | The table under [What it does](#what-it-does), and `docs/demo-script.md` for the video. |
+| **Idiomatic Rust** | A pure domain core with no I/O (`src/domain/`), errors as `thiserror` enums, the model behind one `LlmClient` trait, templates checked at compile time. `Cargo.toml` forbids `unsafe` and turns on clippy's pedantic lints; the few exceptions carry `#[expect(..., reason = "...")]` next to the code. CI runs fmt, clippy with `-D warnings`, rustdoc and 116 tests. |
+| **The agent feature, including failure** | Every AI answer has an **AI** or **Built-in** badge. On a step, **Compare with the built-in answer** shows both side by side. `/agent` has the call journal, the circuit breaker and a chaos switch that breaks the model on purpose. See [How failure is handled](#how-failure-is-handled). |
+| **Extensions** | Listed in the work log's *About your build* table, each tied to a decision. |
+
 ## Run it
 
 You need a recent stable Rust toolchain (built and tested with 1.97).
@@ -68,8 +77,8 @@ cargo test
 | **Skill profile** | **New learner**: paste a bio and the agent drafts your skills with levels, years and the words it based them on. You review and edit before saving. Or fill the table by hand. |
 | **Gap analysis** | Learner **Plan** tab, **Gap analysis**: what the goal needs, what you have, and why each gap is there ("goal", "needed for Kubernetes"). Take gaps off, put them back, or add your own. |
 | **Learning path with time estimates** | **Plan** tab, **Learning path**: one step per level, prerequisites first, each with minutes. When a related skill transfers, the saving is shown ("−3 h thanks to TypeScript (L4)"). |
-| **Progress check** | Open a step and click **Check what I know**: three questions written for that step, graded by the agent. Pass two and the step is done with the score as proof. You can also log study time. |
-| **Agent feature** | Every page that uses the model shows an **AI** or **Built-in** badge with the reason. `/agent` shows each call, its attempts, the circuit breaker, and the chaos switch. |
+| **Progress check** | Open a step and click **Check what I know**: three questions written for that step, graded by the agent. Pass two and the step is done with the score as proof, and Bridge names the next step. You can also log study time. When the path changes, a **What changed** card lists what was added, dropped, and finished but kept. |
+| **Agent feature** | Every page that uses the model shows an **AI** or **Built-in** badge with the reason. On a step page, **Compare with the built-in answer** puts the model's note next to the one you'd get without it. `/agent` shows each call, its attempts, the circuit breaker, and the chaos switch. |
 
 Things worth trying:
 
