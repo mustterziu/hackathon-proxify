@@ -1,0 +1,30 @@
+# Bridge: agent instructions
+
+Bridge is a Rust web service that turns a developer's current skills and a goal (a role, a project or a new stack) into a personal learning path. Built for the Proxify "Go beyond your stack" hackathon.
+
+## Commands
+
+- `cargo run` starts the server on http://localhost:3000 (`BRIDGE_ADDR` to change).
+- `cargo test` runs unit and integration tests. They never call the real LLM.
+- `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` must pass before every commit.
+
+## Layout
+
+- `src/domain/`: pure logic. Skill graph, profiles, gap analysis, path planning, schedule, progress. No I/O, no async, no LLM. Everything here is unit tested.
+- `src/agent/`: the LLM layer. `LlmClient` trait, the Anthropic HTTP client, a scripted fake, the chaos wrapper, and the `Agent` gateway (timeout, retry, schema validation, repair, circuit breaker, fallback). Each feature is an `AgentTask` with a prompt, a JSON schema, a validator and a deterministic fallback.
+- `src/store.rs`: SQLite persistence (profiles as JSON documents).
+- `src/web/`: axum routes. `api.rs` is JSON, `pages.rs` is the HTML UI (askama templates in `templates/`).
+- `data/`: the starter kit's `skills.json`, plus role templates and transfer groups we wrote.
+
+## Rules
+
+- The domain layer never depends on `agent` or `web`. The agent layer may read domain types.
+- Every agent call goes through `Agent::run` and returns `Outcome<T>`. Never call `LlmClient` directly from a handler.
+- Every `AgentTask` needs a fallback that produces a useful answer without the LLM, and a test that the fallback is used when the client fails.
+- LLM output is untrusted: validate skill IDs against the graph, clamp levels, and reject anything that doesn't fit.
+- No secrets in the repo, logs or database. The API key comes only from `ANTHROPIC_API_KEY` at runtime and is never logged.
+- Prefer `thiserror` enums for errors in library code, `anyhow` only in `main`.
+
+## Decision log
+
+`.worklog/README.md` records decisions D1, D2, ... Add the entry in the same commit as the first code that carries it out, and end each such commit with a `Decision: Dn` trailer line. Never squash, rebase or force-push.
