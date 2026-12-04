@@ -25,6 +25,11 @@ Bridge is a Rust web service that turns a developer's current skills and a goal 
 - No secrets in the repo, logs or database. The API key comes only from `ANTHROPIC_API_KEY` at runtime and is never logged.
 - Prefer `thiserror` enums for errors in library code, `anyhow` only in `main`.
 
+## Git
+
+- Work on `main` only; don't create branches. Commits are authored by the repository owner (`mustterziu`), set in the local git config, with no agent attribution lines.
+- Never rewrite, squash or force-push `main`.
+
 ## Decision log
 
 `.worklog/README.md` records decisions D1, D2, ... Add the entry in the same commit as the first code that carries it out, and end each such commit with a `Decision: Dn` trailer line. Never squash, rebase or force-push.
