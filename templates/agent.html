@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Agent{% endblock %}
+{% block content %}
+<h1>Agent status</h1>
+<p class="lead">Every LLM call goes through one gateway. Each answer is marked <span class="badge ai">AI</span> or <span class="badge fallback">Built-in</span>, so you always know which one you got.</p>
+
+<div class="layout">
+<div class="main-col">
+  <section class="card">
+    <h2>Recent calls</h2>
+    {% if calls.is_empty() %}<p class="muted">No calls yet. Open a step, paste a bio or take a check.</p>{% endif %}
+    <table class="calls">
+      <thead><tr><th>Time (UTC)</th><th>Task</th><th>Result</th><th>Attempts</th></tr></thead>
+      <tbody>
+      {% for c in calls %}
+        <tr>
+          <td class="mono">{{ c.at }}</td>
+          <td>{{ c.task }}</td>
+          <td>{% call m::badge(c.badge) %}{% endcall %} <span class="small">{{ c.detail }}</span></td>
+          <td><ol class="attempts">{% for a in c.attempts %}<li>{{ a }}</li>{% endfor %}</ol></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+<aside class="side-col">
+  <section class="card">
+    <h2>Connection</h2>
+    <p><strong>{{ client }}</strong></p>
+    {% if !configured %}<p class="note">No <code>ANTHROPIC_API_KEY</code> set. Every feature still works on its built-in answer.</p>{% endif %}
+    <p class="pill {% if breaker_open %}warn{% else %}ok{% endif %}">Circuit breaker: {{ breaker }}</p>
+    <form method="post" action="/agent/reset"><button class="link">Reset breaker and journal</button></form>
+  </section>
+  <section class="card">
+    <h2>Failure policy</h2>
+    <ul class="small">
+      <li>{{ timeout_secs }} s budget per attempt; no retry after a timeout.</li>
+      <li>One retry for 429, 5xx, 529 and dropped connections.</li>
+      <li>One repair round when the answer doesn’t parse or fails validation.</li>
+      <li>After 3 failed calls the breaker opens for 60 s.</li>
+      <li>Then the task’s built-in answer. Never an error page.</li>
+    </ul>
+  </section>
+  <section class="card chaos">
+    <h2>Chaos switch</h2>
+    <p class="small">Break the LLM on purpose and watch the policy above at work.</p>
+    <form method="post" action="/agent/chaos">
+      {% for mode in modes %}
+        <label class="mode"><input type="radio" name="mode" value="{{ mode.value }}"{% if mode.active %} checked{% endif %}><span><strong>{{ mode.value }}</strong><br><span class="small muted">{{ mode.description }}</span></span></label>
+      {% endfor %}
+      <button>Apply</button>
+    </form>
+  </section>
+</aside>
+</div>
+{% endblock %}

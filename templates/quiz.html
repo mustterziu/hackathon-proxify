@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Check: {{ title }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/learners/{{ learner_id }}/steps/{{ key }}">← {{ title }}</a></p>
+<h1>Check: {{ title }}</h1>
+{% call m::badge_line(badge) %}{% endcall %}
+<form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/answers" class="card">
+  <input type="hidden" name="graded" value="{{ graded }}">
+  {% if graded %}
+    <p class="muted">Answer in a sentence or two. The agent grades each answer and tells you what it was looking for.</p>
+    {% for q in questions %}
+      <div class="question">
+        <input type="hidden" name="question" value="{{ q }}">
+        <label><span class="q">{{ loop.index }}. {{ q }}</span>
+          <textarea name="answer" rows="3" required></textarea>
+        </label>
+      </div>
+    {% endfor %}
+    <button class="primary">Grade my answers</button>
+  {% else %}
+    <p class="muted">The agent isn’t available, so this is a self-check. Tick each statement that is true for you; all of them finishes the step on your word.</p>
+    {% for q in questions %}
+      <input type="hidden" name="question" value="{{ q }}">
+      <label class="check"><input type="checkbox" name="check" value="{{ loop.index }}"> {{ q }}</label>
+    {% endfor %}
+    <button class="primary">Done</button>
+  {% endif %}
+</form>
+{% endblock %}

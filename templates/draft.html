@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}New learner{% endblock %}
+{% block content %}
+<h1>New learner</h1>
+
+<section class="card">
+  <h2>1. Paste a bio <span class="muted small">(optional)</span></h2>
+  <p class="muted">A LinkedIn summary, a CV paragraph or a few lines about your work. The agent drafts your skill profile from it; you review everything before it is saved.</p>
+  <form method="post" action="/intake">
+    <textarea name="bio" rows="5" placeholder="Six years building React and Node.js apps in TypeScript. Lately I want to move to backend work in Go…"></textarea>
+    <button>Draft my profile</button>
+  </form>
+</section>
+
+<form method="post" action="/learners" class="card">
+  <h2>2. Your skills</h2>
+  {% if let Some(b) = badge %}{% call m::badge_line(b) %}{% endcall %}{% endif %}
+  <div class="grid two">
+    <label>Name <input name="name" value="{{ name }}" placeholder="Your name"></label>
+    <label>Minutes a day <input name="minutes" type="number" min="5" max="240" value="{{ minutes }}"></label>
+  </div>
+  <label>Summary <input name="summary" value="{{ summary }}" placeholder="One line about your background"></label>
+
+  <table class="skills-input">
+    <thead><tr><th>Skill</th><th>Level</th><th>Years</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td><input name="skill" list="skill-names" value="{{ row.skill }}" placeholder="e.g. TypeScript"></td>
+        <td><select name="level">{% for c in row.levels %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></td>
+        <td><input name="years" type="number" min="0" max="50" step="0.5" value="{{ row.years }}"></td>
+        <td class="small muted">{{ row.evidence }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">Skills not in the starter graph are added as custom skills. Levels: 1 aware · 2 beginner · 3 working · 4 proficient · 5 expert.</p>
+
+  <h2>3. Your goal</h2>
+  <fieldset class="goal">
+    <label class="choice"><input type="radio" name="goal_kind" value="role"{% if goal_hint.is_empty() %} checked{% endif %}> A role
+      <select name="role_id">{% for c in roles %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+    </label>
+    <label class="choice"><input type="radio" name="goal_kind" value="stack"> A stack
+      <input name="stack_skill" list="skill-names" placeholder="e.g. Golang, or Rust">
+      <select name="stack_level">{% for c in levels %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+    </label>
+    <label class="choice"><input type="radio" name="goal_kind" value="text"{% if !goal_hint.is_empty() %} checked{% endif %}> In my own words
+      <input name="goal_text" value="{{ goal_hint }}" placeholder="Ship a small CLI tool in Rust that talks to our Postgres">
+    </label>
+  </fieldset>
+  <button class="primary">Build my path</button>
+</form>
+
+<datalist id="skill-names">{% for s in skills %}<option value="{{ s }}">{% endfor %}</datalist>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Move {{ title }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/learners/{{ learner_id }}/steps/{{ key }}">← {{ title }}</a></p>
+<h1>{{ title }} before {{ before_title }}?</h1>
+{% if !reason.is_empty() %}<p class="muted">Your reason: “{{ reason }}”</p>{% endif %}
+
+<section class="card verdict {{ verdict_class }}">
+  <div class="card-head"><h2>{{ verdict }}</h2>{% if let Some(b) = badge %}{% call m::badge(b) %}{% endcall %}{% endif %}</div>
+  {% if !blocked.is_empty() %}
+    <p>{{ title }} builds on steps that would come after it. Finish these first:</p>
+    <ul>{% for b in blocked %}<li>{{ b }}</li>{% endfor %}</ul>
+    <a class="button" href="/learners/{{ learner_id }}/steps/{{ key }}/move">Pick another spot</a>
+  {% else %}
+    <p>{{ argument }}</p>
+    {% if !risk.is_empty() %}<p><strong>Risk:</strong> {{ risk }}</p>{% endif %}
+    {% if !suggestion.is_empty() %}<p><strong>Suggestion:</strong> {{ suggestion }}</p>{% endif %}
+    <p class="small muted">{{ facts }}</p>
+    {% if let Some(b) = badge %}{% call m::badge_line(b) %}{% endcall %}{% endif %}
+    <div class="actions">
+      <form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/move/apply" class="inline">
+        <input type="hidden" name="before" value="{{ before }}">
+        <button class="primary">Move it</button>
+      </form>
+      <a class="button" href="/learners/{{ learner_id }}">Keep the current order</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

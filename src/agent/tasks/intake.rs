@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::scan::mentions;
+use super::scan::{mentions, wish_sentence};
 use super::{clip, learner, system};
 use crate::agent::gateway::AgentTask;
 use crate::domain::graph::SkillGraph;
@@ -129,22 +129,52 @@ impl AgentTask for Intake<'_> {
     fn fallback(&self) -> ProfileDraft {
         let skills = mentions(self.bio, self.graph)
             .into_iter()
+            .filter(|m| !m.wish)
             .take(MAX_SKILLS)
             .map(|m| DraftSkill {
                 name: self.graph.name(m.skill).to_owned(),
                 level: m.level_guess().get(),
                 years: m.years.unwrap_or(0.0),
-                evidence: "found by keyword match".into(),
+                evidence: match (m.years, m.light) {
+                    (_, true) => "mentioned as light experience".into(),
+                    (Some(y), _) => format!("{y} years mentioned"),
+                    (None, false) => "mentioned in your bio".into(),
+                },
             })
             .collect();
-        let first_sentence = self.bio.split_terminator(['\n', '.']).next().unwrap_or("");
+        let goal_hint = wish_sentence(self.bio).unwrap_or("");
+        let summary = self
+            .bio
+            .split_terminator(['\n', '.'])
+            .map(str::trim)
+            .find(|s| !s.is_empty() && *s != goal_hint && first_name(s).is_none())
+            .unwrap_or("");
         ProfileDraft {
-            name: String::new(),
-            summary: clip(first_sentence, 240),
+            name: first_name(self.bio).unwrap_or_default(),
+            summary: clip(summary, 240),
             skills,
-            goal_hint: String::new(),
+            goal_hint: clip(goal_hint, 200),
         }
     }
+}
+
+/// "I am Ana", "I'm Ana", "My name is Ana": the capitalised word after it.
+fn first_name(text: &str) -> Option<String> {
+    let lower = text.to_lowercase();
+    ["my name is ", "i am ", "i'm ", "i’m "]
+        .iter()
+        .find_map(|cue| {
+            let at = lower.find(cue)? + cue.len();
+            let word: String = text
+                .get(at..)?
+                .chars()
+                .take_while(|c| c.is_alphabetic() || *c == '-')
+                .collect();
+            let looks_like_name = word.len() > 1
+                && word.starts_with(char::is_uppercase)
+                && !matches!(word.as_str(), "A" | "An" | "The" | "Currently");
+            looks_like_name.then_some(word)
+        })
 }
 
 #[cfg(test)]
@@ -218,5 +248,24 @@ mod tests {
         let names: Vec<_> = draft.skills.iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["TypeScript", "React.js"]);
         assert_eq!(draft.skills[1].years, 3.0);
+    }
+
+    #[test]
+    fn fallback_reads_name_goal_and_hedges() {
+        let graph = SkillGraph::builtin().unwrap();
+        let task = Intake {
+            bio: "I am Ana. Eight years of Java and Spring Boot, some Kotlin. I want to learn Go.",
+            graph: &graph,
+        };
+        let draft = task.fallback();
+        assert_eq!(draft.name, "Ana");
+        assert_eq!(draft.goal_hint, "I want to learn Go");
+        let skills: Vec<_> = draft
+            .skills
+            .iter()
+            .map(|s| (s.name.as_str(), s.level))
+            .collect();
+        assert_eq!(skills, [("Java", 5), ("Spring Boot", 5), ("Kotlin", 2)]);
+        assert!(draft.summary.starts_with("Eight years"));
     }
 }

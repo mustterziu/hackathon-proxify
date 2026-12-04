@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<section class="learner-head">
+  <div>
+    <h1>{{ name }}</h1>
+    {% if !summary.is_empty() %}<p class="muted">{{ summary }}</p>{% endif %}
+    <p class="goal-line">Goal: <strong>{{ goal }}</strong></p>
+  </div>
+  <div class="head-stats">
+    <div class="progress big" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ percent }}%"></span></div>
+    <p class="small">{{ done_steps }} of {{ total_steps }} steps · {{ percent }}%</p>
+  </div>
+</section>
+
+<div class="layout">
+<div class="main-col">
+
+  <section class="card today">
+    <div class="card-head">
+      <h2>Today</h2>
+      <span class="pill {{ pace_class }}">{{ pace }}</span>
+    </div>
+    {% if let Some(n) = next %}
+      <p class="next-step"><a href="/learners/{{ id }}/steps/{{ n.key }}"><strong>{{ n.skill }}</strong> → {{ n.level }}</a></p>
+      <p>{{ n.minutes }} estimated{% if !n.saved.is_empty() %} <span class="saved">{{ n.saved }}</span>{% endif %}{% if !n.logged.is_empty() %} · {{ n.logged }}{% endif %}</p>
+      <div class="actions">
+        <a class="button primary" href="/learners/{{ id }}/steps/{{ n.key }}">Open today’s step</a>
+      </div>
+    {% else %}
+      <p class="next-step">Path complete. Change the goal or add a skill to keep going.</p>
+    {% endif %}
+    <p class="small">{{ total }} left at {{ minutes_per_day }} min a day · finish <strong>{{ finish }}</strong>{% if !saved.is_empty() %} · <span class="saved">{{ saved }} saved by what you already know</span>{% endif %}</p>
+    {% if !missed.is_empty() %}<p class="note">{{ missed }}{% if !catch_up.is_empty() %} {{ catch_up }}{% endif %}</p>{% endif %}
+  </section>
+
+  {% if let Some(c) = change %}
+  <section class="card change">
+    <div class="card-head">
+      <h2>What changed</h2>
+      <span class="small muted">{{ c.when }} · {{ c.cause }}</span>
+    </div>
+    <p>{{ c.note }}</p>
+    {% call m::badge_line(c.badge) %}{% endcall %}
+    <ul class="diff">
+      {% for s in c.added %}<li class="added">+ {{ s }}</li>{% endfor %}
+      {% for s in c.dropped %}<li class="dropped">− {{ s }}</li>{% endfor %}
+      {% for s in c.kept_done %}<li class="kept">✓ {{ s }} (done, kept in your record)</li>{% endfor %}
+    </ul>
+    <p class="small muted">Path time: {{ c.time }}</p>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Learning path</h2>
+      <span class="small muted">one step per level, in order</span>
+    </div>
+    {% if steps.is_empty() %}
+      <p class="empty">Nothing to learn for this goal: you already meet every requirement.</p>
+    {% else %}
+    <ol class="path">
+    {% for s in steps %}
+      <li class="{% if s.is_done %}done{% else if s.is_next %}next{% else if s.locked %}locked{% endif %}">
+        <a href="/learners/{{ id }}/steps/{{ s.key }}">
+          <span class="step-name"><strong>{{ s.skill }}</strong> → {{ s.level }}</span>
+          <span class="step-meta">
+            {% if s.is_done %}<span class="tag ok">{{ s.done }}</span>
+            {% else %}
+              {{ s.minutes }}
+              {% if s.skippable %}<span class="tag skip" title="You likely know this already: prove it with a quick check">skippable</span>{% endif %}
+              {% if !s.saved.is_empty() %}<span class="saved">{{ s.saved }}</span>{% endif %}
+              {% if !s.logged.is_empty() %}<span class="tag">{{ s.logged }}</span>{% endif %}
+            {% endif %}
+          </span>
+        </a>
+      </li>
+    {% endfor %}
+    </ol>
+    {% endif %}
+  </section>
+
+</div>
+<aside class="side-col">
+
+  <section class="card">
+    <h2>Next five days</h2>
+    {% if sessions.is_empty() %}<p class="muted">Nothing scheduled.</p>{% endif %}
+    <ul class="days">
+    {% for d in sessions %}
+      <li><strong>{{ d.day }}</strong>
+        <ul>{% for i in d.items %}<li>{{ i }}</li>{% endfor %}</ul>
+      </li>
+    {% endfor %}
+    </ul>
+    <form method="post" action="/learners/{{ id }}/minutes" class="inline-form">
+      <label>Minutes a day <input type="number" name="minutes" min="5" max="240" value="{{ minutes_per_day }}"></label>
+      <button>Update</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Gap analysis</h2>
+    <table class="compact">
+      <thead><tr><th>Skill</th><th>Now</th><th>Need</th><th></th></tr></thead>
+      <tbody>
+      {% for g in gaps %}
+        <tr>
+          <td>{{ g.name }}<div class="small muted">{{ g.why }}{% if !g.progress.is_empty() %} · <span class="saved">{{ g.progress }}</span>{% endif %}</div></td>
+          <td>{{ g.from }}</td><td>{{ g.to }}</td>
+          <td><form method="post" action="/learners/{{ id }}/gaps/{{ g.id }}/remove"><button class="icon" title="{% if g.added %}Remove what you added{% else %}Take off my path: I don’t need it{% endif %}">×</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if !met.is_empty() %}
+      <details><summary>{{ met.len() }} requirement{% if met.len() != 1 %}s{% endif %} you already meet</summary>
+        <ul class="small">{% for x in met %}<li>{{ x }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    {% if !removed.is_empty() %}
+      <details><summary>{{ removed.len() }} taken off by you</summary>
+        <ul class="small">{% for (rid, rname) in removed %}<li>{{ rname }} <form method="post" action="/learners/{{ id }}/gaps/{{ rid }}/restore" class="inline"><button class="link">put back</button></form></li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    <form method="post" action="/learners/{{ id }}/gaps/add" class="inline-form">
+      <input name="skill" list="skill-names" placeholder="Add a skill to learn" required>
+      <select name="level">{% for c in levels %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+      <button>Add</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Skill profile</h2>
+    <table class="compact">
+      <tbody>
+      {% for s in skills %}
+        <tr>
+          <td>{{ s.name }}{% if !s.raised.is_empty() %}<div class="small saved">{{ s.raised }}</div>{% endif %}</td>
+          <td>{{ s.level }}</td>
+          <td class="muted">{{ s.years }}</td>
+          <td><form method="post" action="/learners/{{ id }}/skills/{{ s.id }}/remove"><button class="icon" title="Remove">×</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="/learners/{{ id }}/skills" class="inline-form">
+      <input name="skill" list="skill-names" placeholder="Skill" required>
+      <select name="level">{% for c in levels %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+      <input name="years" type="number" min="0" max="50" step="0.5" placeholder="yrs" class="narrow-input">
+      <button>Save</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Change goal</h2>
+    <form method="post" action="/learners/{{ id }}/goal">
+      <fieldset class="goal">
+        <label class="choice"><input type="radio" name="goal_kind" value="role"{% if goal_kind == "role" %} checked{% endif %}> Role
+          <select name="role_id">{% for c in roles %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+        </label>
+        <label class="choice"><input type="radio" name="goal_kind" value="stack"{% if goal_kind == "stack" %} checked{% endif %}> Stack
+          <input name="stack_skill" list="skill-names" placeholder="e.g. Rust">
+          <select name="stack_level">{% for c in levels %}<option value="{{ c.value }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select>
+        </label>
+        <label class="choice"><input type="radio" name="goal_kind" value="text"{% if goal_kind == "text" %} checked{% endif %}> In my words
+          <input name="goal_text" placeholder="Build a realtime chat backend in Elixir">
+        </label>
+      </fieldset>
+      <button>Change goal</button>
+    </form>
+  </section>
+
+  <form method="post" action="/learners/{{ id }}/delete" class="danger-zone" onsubmit="return confirm('Delete this learner and all their progress?')">
+    <button class="link danger">Delete this learner</button>
+  </form>
+</aside>
+</div>
+
+<datalist id="skill-names">{% for s in skill_names %}<option value="{{ s }}">{% endfor %}</datalist>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Result: {{ title }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/learners/{{ learner_id }}/steps/{{ key }}">← {{ title }}</a></p>
+<h1>Result: {{ title }}</h1>
+{% call m::badge_line(badge) %}{% endcall %}
+{% if graded %}
+  <section class="card {% if passed %}pass{% else %}fail{% endif %}">
+    <div class="card-head"><h2>{{ score }} {% if passed %}· passed{% else %}· not yet{% endif %}</h2></div>
+    <p>{{ summary }}</p>
+    {% if passed %}<p>The step is marked done with this score as proof.</p>{% endif %}
+  </section>
+  {% for mark in marks %}
+    <section class="card mark {% if mark.correct %}pass{% else %}fail{% endif %}">
+      <p class="q">{{ mark.question }}</p>
+      <p class="answer">{{ mark.answer }}</p>
+      <p>{% if mark.correct %}✓{% else %}✗{% endif %} {{ mark.feedback }}</p>
+    </section>
+  {% endfor %}
+  <div class="actions">
+    {% if passed %}<a class="button primary" href="/learners/{{ learner_id }}">Back to the path</a>
+    {% else %}<form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/quiz" class="inline"><button class="primary">Try new questions</button></form>
+    <a class="button" href="/learners/{{ learner_id }}/steps/{{ key }}">Study more first</a>{% endif %}
+  </div>
+{% else %}
+  <section class="card fail">
+    <h2>Your answers couldn’t be graded right now</h2>
+    <p>{{ summary }}</p>
+    <p>Nothing is lost: your answers are kept on this page. Try grading again in a moment.</p>
+    <form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/answers">
+      <input type="hidden" name="graded" value="true">
+      {% for q in questions %}<input type="hidden" name="question" value="{{ q }}">{% endfor %}
+      {% for a in answers %}<input type="hidden" name="answer" value="{{ a }}">{% endfor %}
+      <button class="primary">Grade again</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

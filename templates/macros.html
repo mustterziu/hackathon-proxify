@@ -1,0 +1,2 @@
+{% macro badge(b) %}<span class="badge {{ b.class }}" title="{{ b.detail }}">{{ b.label }}</span>{% endmacro %}
+{% macro badge_line(b) %}<p class="source"><span class="badge {{ b.class }}">{{ b.label }}</span> {{ b.detail }}</p>{% endmacro %}

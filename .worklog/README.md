@@ -127,6 +127,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** see `git log --grep="Decision: D9"`
 - **Looking back:** _to fill in at the end_
 
+### D10. Server-rendered pages, with the source of every AI answer on screen
+
+- **When:** day 1
+- **Area:** interface, agent feature
+- **Context:** Judges need to see the five capabilities in a 3-minute video and run the service themselves. A separate frontend would double the build and the setup.
+- **Options considered:** (a) a JSON API plus a single-page app; (b) askama templates rendered by axum, plus a small JSON API over the same app layer; (c) a CLI.
+- **Choice:** (b). Pages are plain HTML forms with no JavaScript. Every agent answer carries a badge, "AI" or "Built-in", with the reason on hover, and `/agent` shows the call journal, the breaker and the chaos switch. A demo clock ("Skip a day") shows what a missed day does without waiting a day. The stylesheet is compiled into the binary, so `cargo run` works from any directory.
+- **Why:** templates are checked at compile time, so a renamed field breaks the build instead of a page. The badge makes failure handling visible on every screen, not only on the status page. Trade-off: no live updates; each action is a full page load, which is fast enough here.
+- **Agent's role:** the agent built the pages, then looked at them in a headless browser. That pass caught a weak keyword fallback for bios ("I want to learn Go" read as Go experience), which it fixed with tests.
+- **Commits:** see `git log --grep="Decision: D10"`
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 _Filled in at the end._

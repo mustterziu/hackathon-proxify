@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Learners{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Go beyond your stack, starting from what you already know.</h1>
+  <p class="lead">Bridge maps your skills against a role, a stack or a project, works out the gap, and turns it into a path that fits the minutes you actually have. Steps you can carry over from a related skill get shorter, or skippable.</p>
+  <div class="actions">
+    <form method="post" action="/demo" class="inline"><button class="primary">Try it with a demo learner</button></form>
+    <a class="button" href="/new">Start from your own profile</a>
+  </div>
+</section>
+
+{% if learners.is_empty() %}
+<p class="empty">No learners yet. The demo learner is a TypeScript developer moving to Go backends.</p>
+{% else %}
+<h2>Learners</h2>
+<div class="cards">
+{% for l in learners %}
+  <a class="card learner-card" href="/learners/{{ l.id }}">
+    <h3>{{ l.name }}</h3>
+    <p class="muted">{{ l.goal }}</p>
+    <div class="progress" role="progressbar" aria-valuenow="{{ l.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ l.percent }}%"></span></div>
+    <p class="small">{{ l.percent }}% done · next: {{ l.next }} · finish {{ l.finish }}</p>
+  </a>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

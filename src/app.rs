@@ -290,13 +290,23 @@ pub fn strongest_skills(profile: &Profile, graph: &SkillGraph, n: usize) -> Vec<
         .collect()
 }
 
+/// "Mon 7 Dec", with the year added when it isn't this year.
 pub fn format_date(date: Date) -> String {
-    format!(
+    format_date_in(date, OffsetDateTime::now_utc().year())
+}
+
+fn format_date_in(date: Date, this_year: i32) -> String {
+    let short = format!(
         "{} {} {}",
         &date.weekday().to_string()[..3],
         date.day(),
         &date.month().to_string()[..3]
-    )
+    );
+    if date.year() == this_year {
+        short
+    } else {
+        format!("{short} {}", date.year())
+    }
 }
 
 /// "45 min", "2 h", "2 h 30 min".
@@ -330,7 +340,11 @@ mod tests {
         assert_eq!(format_minutes(45), "45 min");
         assert_eq!(format_minutes(120), "2 h");
         assert_eq!(format_minutes(150), "2 h 30 min");
-        assert_eq!(format_date(date!(2026 - 12 - 07)), "Mon 7 Dec");
+        assert_eq!(format_date_in(date!(2026 - 12 - 07), 2026), "Mon 7 Dec");
+        assert_eq!(
+            format_date_in(date!(2027 - 09 - 16), 2026),
+            "Thu 16 Sep 2027"
+        );
     }
 
     #[test]

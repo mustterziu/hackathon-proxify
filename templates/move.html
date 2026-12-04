@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Move {{ title }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/learners/{{ learner_id }}/steps/{{ key }}">← {{ title }}</a></p>
+<h1>Move {{ title }} earlier?</h1>
+<p class="lead">Bridge first checks the hard rules: a step can’t go before its prerequisites. If the move is possible, the agent gives you an honest opinion before anything changes.</p>
+<form method="post" action="/learners/{{ learner_id }}/steps/{{ key }}/move" class="card">
+  <label>Put it before
+    <select name="before">{% for o in options %}<option value="{{ o.value }}">{{ o.label }}</option>{% endfor %}</select>
+  </label>
+  <label>Why? <span class="muted small">(optional, but it gets you a better answer)</span>
+    <textarea name="reason" rows="3" placeholder="My team starts a Go service next sprint and I need this first."></textarea>
+  </label>
+  <button class="primary">Ask Bridge</button>
+</form>
+{% endblock %}

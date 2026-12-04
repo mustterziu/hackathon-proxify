@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ step.skill }} → {{ step.level }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/learners/{{ learner_id }}">← {{ learner_name }}’s path</a></p>
+<section class="step-head">
+  <h1>{{ step.skill }} <span class="muted">→</span> {{ step.level }}</h1>
+  <p class="lead">At this level you can {{ can_do }}</p>
+  <p>
+    <strong>{{ step.minutes }}</strong> estimated
+    {% if !step.saved.is_empty() %}<span class="saved">{{ step.saved }}</span> <span class="muted small">(normally {{ full }})</span>{% endif %}
+    {% if step.skippable %}<span class="tag skip">skippable: take the check instead</span>{% endif %}
+    {% if step.is_done %}<span class="tag ok">{{ step.done }}</span>{% endif %}
+  </p>
+  {% if !transfer.is_empty() %}<p class="small muted">Carries over from {{ transfer }}</p>{% endif %}
+  {% if !needs.is_empty() %}<p class="note">Do these first: {{ needs|join(", ") }}. You can still read ahead.</p>{% endif %}
+</section>
+
+<div class="layout">
+<div class="main-col">
+  <section class="card">
+    <div class="card-head"><h2>How to approach it</h2>{% call m::badge(badge) %}{% endcall %}</div>
+    {% if !note.skip.is_empty() %}
+      <h3>Skim, you know this</h3>
+      <ul>{% for s in note.skip %}<li>{{ s }}</li>{% endfor %}</ul>
+    {% endif %}
+    <h3>Focus on</h3>
+    <ul>{% for s in note.focus %}<li>{{ s }}</li>{% endfor %}</ul>
+    <h3>First {{ session_minutes }}-minute session</h3>
+    <p>{{ note.first_session }}</p>
+    <h3>Watch out for</h3>
+    <p>{{ note.pitfall }}</p>
+    {% call m::badge_line(badge) %}{% endcall %}
+  </section>
+</div>
+<aside class="side-col">
+  <section class="card">
+    <h2>Progress</h2>
+    {% if step.is_done %}
+      <p>Done: {{ step.done }}.</p>
+      <form method="post" action="/learners/{{ learner_id }}/steps/{{ step.key }}/reopen"><button>Reopen this step</button></form>
+    {% else %}
+      <p>{{ remaining }} left{% if !step.logged.is_empty() %} · {{ step.logged }}{% endif %}</p>
+      <form method="post" action="/learners/{{ learner_id }}/steps/{{ step.key }}/log" class="inline-form">
+        <label>Studied <input type="number" name="minutes" min="1" max="600" value="{{ session_minutes }}"> min</label>
+        <button>Log session</button>
+      </form>
+      <form method="post" action="/learners/{{ learner_id }}/steps/{{ step.key }}/quiz">
+        <button class="primary">Check what I know</button>
+      </form>
+      <p class="small muted">Three short questions. Pass two to finish the step with proof.</p>
+      <form method="post" action="/learners/{{ learner_id }}/steps/{{ step.key }}/complete">
+        <button class="link">Mark done without a check</button>
+      </form>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Order</h2>
+    <p class="small">Want to do this earlier? Bridge checks the prerequisites, then the agent argues for or against.</p>
+    <a class="button" href="/learners/{{ learner_id }}/steps/{{ step.key }}/move">Move this step</a>
+  </section>
+</aside>
+</div>
+{% endblock %}

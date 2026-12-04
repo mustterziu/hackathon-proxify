@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Bridge{% endblock %} · Bridge</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>Bridge</a>
+  <nav>
+    <a href="/"{% if chrome.path == "/" %} aria-current="page"{% endif %}>Learners</a>
+    <a href="/new"{% if chrome.path == "/new" %} aria-current="page"{% endif %}>New learner</a>
+    <a href="/agent"{% if chrome.path == "/agent" %} aria-current="page"{% endif %}>Agent <span class="dot {% if chrome.agent_on %}on{% else %}off{% endif %}" title="{{ chrome.agent_label }}"></span></a>
+  </nav>
+</header>
+<div class="demo-bar">
+  <span>Today is <strong>{{ chrome.today }}</strong>{% if chrome.clock_offset != 0 %} <span class="tag">demo clock +{{ chrome.clock_offset }} d</span>{% endif %}</span>
+  <form method="post" action="/clock" class="inline">
+    <input type="hidden" name="back" value="{{ chrome.path }}">
+    <button class="link" name="action" value="advance" title="Move the demo clock forward one day without studying">Skip a day</button>
+    {% if chrome.clock_offset != 0 %}<button class="link" name="action" value="reset">Back to the real date</button>{% endif %}
+  </form>
+  {% if chrome.chaos_on %}<a class="chaos-flag" href="/agent">Chaos on: {{ chrome.chaos }}</a>{% endif %}
+</div>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer>Bridge · built in Rust for the Proxify “Go beyond your stack” hackathon · <a href="/agent">agent status</a> · <a href="/api/agent">JSON API</a></footer>
+</body>
+</html>
