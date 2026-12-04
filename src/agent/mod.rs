@@ -6,6 +6,7 @@ pub mod anthropic;
 pub mod chaos;
 pub mod client;
 pub mod gateway;
+pub mod openai;
 pub mod scripted;
 pub mod tasks;
 

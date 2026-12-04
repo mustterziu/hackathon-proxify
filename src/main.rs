@@ -5,9 +5,10 @@ use std::time::Duration;
 use anyhow::Context;
 use tracing_subscriber::EnvFilter;
 
-use bridge::agent::anthropic::{AnthropicClient, DEFAULT_MODEL};
+use bridge::agent::anthropic::{self, AnthropicClient};
 use bridge::agent::chaos::{Chaos, ChaosSwitch};
 use bridge::agent::client::Offline;
+use bridge::agent::openai::{self, OpenAiClient};
 use bridge::agent::{Agent, LlmClient, Policy};
 use bridge::app::{App, Clock};
 use bridge::domain::catalog::Catalog;
@@ -17,20 +18,59 @@ fn env(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.trim().is_empty())
 }
 
-/// Picks the real client when a key is set, otherwise runs on fallbacks.
-/// The key is moved into the client and never printed.
+/// Which model provider to use. Set `BRIDGE_PROVIDER` to choose; otherwise
+/// the first key found wins, Anthropic before OpenAI.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Provider {
+    Anthropic,
+    OpenAi,
+}
+
+fn provider() -> anyhow::Result<Option<Provider>> {
+    match env("BRIDGE_PROVIDER").map(|p| p.to_lowercase()).as_deref() {
+        Some("anthropic" | "claude") => Ok(Some(Provider::Anthropic)),
+        Some("openai") => Ok(Some(Provider::OpenAi)),
+        Some(other) => anyhow::bail!("BRIDGE_PROVIDER must be anthropic or openai, not {other:?}"),
+        None if env("ANTHROPIC_API_KEY").is_some() => Ok(Some(Provider::Anthropic)),
+        None if env("OPENAI_API_KEY").is_some() => Ok(Some(Provider::OpenAi)),
+        None => Ok(None),
+    }
+}
+
+/// Builds the real client when a key is set, otherwise runs on fallbacks.
+/// Keys are moved into the client and never printed.
 fn llm_client() -> anyhow::Result<Arc<dyn LlmClient>> {
-    let Some(key) = env("ANTHROPIC_API_KEY") else {
-        tracing::warn!("ANTHROPIC_API_KEY is not set: agent features use their built-in fallbacks");
+    let (provider, key_var) = match provider()? {
+        Some(Provider::Anthropic) => (Provider::Anthropic, "ANTHROPIC_API_KEY"),
+        Some(Provider::OpenAi) => (Provider::OpenAi, "OPENAI_API_KEY"),
+        None => {
+            tracing::warn!(
+                "no ANTHROPIC_API_KEY or OPENAI_API_KEY set: agent features use their built-in fallbacks"
+            );
+            return Ok(Arc::new(Offline));
+        }
+    };
+    let Some(key) = env(key_var) else {
+        tracing::warn!("{key_var} is not set: agent features use their built-in fallbacks");
         return Ok(Arc::new(Offline));
     };
-    let model = env("BRIDGE_MODEL").unwrap_or_else(|| DEFAULT_MODEL.to_owned());
-    let refusal_fallback = env("BRIDGE_REFUSAL_FALLBACK").is_none_or(|v| v != "off");
-    let client = AnthropicClient::new(key, model)
-        .context("building the HTTP client")?
-        .with_refusal_fallback(refusal_fallback);
+    let client: Arc<dyn LlmClient> = match provider {
+        Provider::Anthropic => {
+            let model = env("BRIDGE_MODEL").unwrap_or_else(|| anthropic::DEFAULT_MODEL.to_owned());
+            let refusal_fallback = env("BRIDGE_REFUSAL_FALLBACK").is_none_or(|v| v != "off");
+            Arc::new(
+                AnthropicClient::new(key, model)
+                    .context("building the HTTP client")?
+                    .with_refusal_fallback(refusal_fallback),
+            )
+        }
+        Provider::OpenAi => {
+            let model = env("BRIDGE_MODEL").unwrap_or_else(|| openai::DEFAULT_MODEL.to_owned());
+            Arc::new(OpenAiClient::new(key, model).context("building the HTTP client")?)
+        }
+    };
     tracing::info!(client = %client.label(), "agent connected");
-    Ok(Arc::new(client))
+    Ok(client)
 }
 
 #[tokio::main]

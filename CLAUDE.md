@@ -11,7 +11,7 @@ Bridge is a Rust web service that turns a developer's current skills and a goal 
 ## Layout
 
 - `src/domain/`: pure logic. Skill graph, profiles, gap analysis, path planning, schedule, progress. No I/O, no async, no LLM. Everything here is unit tested.
-- `src/agent/`: the LLM layer. `LlmClient` trait, the Anthropic HTTP client, a scripted fake, the chaos wrapper, and the `Agent` gateway (timeout, retry, schema validation, repair, circuit breaker, fallback). Each feature is an `AgentTask` with a prompt, a JSON schema, a validator and a deterministic fallback.
+- `src/agent/`: the LLM layer. `LlmClient` trait, the Anthropic and OpenAI HTTP clients, a scripted fake, the chaos wrapper, and the `Agent` gateway (timeout, retry, schema validation, repair, circuit breaker, fallback). Each feature is an `AgentTask` with a prompt, a JSON schema, a validator and a deterministic fallback.
 - `src/store.rs`: SQLite persistence (profiles as JSON documents).
 - `src/web/`: axum routes. `api.rs` is JSON, `pages.rs` is the HTML UI (askama templates in `templates/`).
 - `data/`: the starter kit's `skills.json`, plus role templates and transfer groups we wrote.
@@ -22,7 +22,7 @@ Bridge is a Rust web service that turns a developer's current skills and a goal 
 - Every agent call goes through `Agent::run` and returns `Outcome<T>`. Never call `LlmClient` directly from a handler.
 - Every `AgentTask` needs a fallback that produces a useful answer without the LLM, and a test that the fallback is used when the client fails.
 - LLM output is untrusted: validate skill IDs against the graph, clamp levels, and reject anything that doesn't fit.
-- No secrets in the repo, logs or database. The API key comes only from `ANTHROPIC_API_KEY` at runtime and is never logged.
+- No secrets in the repo, logs or database. API keys come only from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` at runtime and are never logged.
 - Prefer `thiserror` enums for errors in library code, `anyhow` only in `main`.
 
 ## Git

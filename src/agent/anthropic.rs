@@ -95,7 +95,7 @@ struct ErrorDetail {
 #[async_trait]
 impl LlmClient for AnthropicClient {
     fn label(&self) -> String {
-        self.model.clone()
+        format!("Anthropic {}", self.model)
     }
 
     async fn complete(&self, request: &LlmRequest) -> Result<LlmResponse, LlmError> {

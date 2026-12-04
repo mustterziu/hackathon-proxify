@@ -4,7 +4,7 @@ Bridge turns what a developer already knows into a short, honest path to what th
 
 Built for the Proxify "Go beyond your stack" hackathon.
 
-**Stack:** Rust 2024 (axum, askama, rusqlite, reqwest, tokio). **LLM:** Anthropic Claude through the Messages API.
+**Stack:** Rust 2024 (axum, askama, rusqlite, reqwest, tokio). **LLM:** Anthropic Claude (Messages API) or OpenAI (Chat Completions API), whichever key you set.
 
 ## Run it
 
@@ -19,18 +19,27 @@ Open http://localhost:3000 and click **Try it with a demo learner**. That's the 
 The service runs without an API key. Every agent feature then uses its built-in answer, marked **Built-in** in the UI. To use Claude:
 
 ```bash
-export ANTHROPIC_API_KEY=...   # read at startup, never logged or stored
-cargo run
+ANTHROPIC_API_KEY=... cargo run
 ```
+
+Or OpenAI:
+
+```bash
+OPENAI_API_KEY=... cargo run
+```
+
+Keys are read at startup and never logged or stored. The **Agent** page shows which provider and model are in use.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | unset | Turns on the agent features. Without it, fallbacks only. |
-| `BRIDGE_MODEL` | `claude-opus-5-5` | Model for every agent call. |
+| `ANTHROPIC_API_KEY` | unset | Turns on the agent features with Claude. |
+| `OPENAI_API_KEY` | unset | Turns on the agent features with OpenAI. |
+| `BRIDGE_PROVIDER` | first key found | `anthropic` or `openai`, when both keys are set. |
+| `BRIDGE_MODEL` | `claude-opus-5-5` or `gpt-5-mini` | Model for every agent call, for the chosen provider. |
 | `BRIDGE_ADDR` | `127.0.0.1:3000` | Where the server listens. |
 | `BRIDGE_DB` | `bridge.db` | SQLite file. Created on first run. |
 | `BRIDGE_LLM_TIMEOUT_SECS` | `30` | Time budget for each model attempt. |
-| `BRIDGE_REFUSAL_FALLBACK` | on | Set to `off` if your account doesn't have the server-side refusal fallback beta. |
+| `BRIDGE_REFUSAL_FALLBACK` | on | Claude only. Set to `off` if your account doesn't have the server-side refusal fallback beta. |
 
 Tests never call the real API:
 
@@ -85,7 +94,7 @@ Model output is never trusted: skill names are checked against the graph, levels
 
 ```
 src/domain/   pure logic: skill graph, gaps, path planner, schedule, progress. No I/O.
-src/agent/    LLM client, scripted fake, chaos wrapper, gateway, six agent tasks.
+src/agent/    LLM clients (Claude, OpenAI), scripted fake, chaos wrapper, gateway, agent tasks.
 src/store.rs  SQLite: one JSON document per learner, plus a cache of agent notes.
 src/app.rs    application services the handlers call.
 src/web/      axum routes, view models, JSON API.

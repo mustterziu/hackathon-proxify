@@ -14,7 +14,7 @@ git log --oneline -- .worklog/README.md
 | Stack you built in | Rust (axum, askama, rusqlite, reqwest, tokio) |
 | Interface (API, CLI, UI, other) | Server-rendered web UI plus a JSON API |
 | Coding agent(s) and model(s) | Claude Code (cloud sessions) |
-| LLM used in the agent feature | Anthropic Claude via the Messages API (model configurable with `BRIDGE_MODEL`) |
+| LLM used in the agent feature | Anthropic Claude via the Messages API, or OpenAI via Chat Completions (provider and model chosen at startup) |
 | Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D10); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph |
 
 ## Decisions
@@ -137,6 +137,18 @@ git log --oneline -- .worklog/README.md
 - **Why:** templates are checked at compile time, so a renamed field breaks the build instead of a page. The badge makes failure handling visible on every screen, not only on the status page. Trade-off: no live updates; each action is a full page load, which is fast enough here.
 - **Agent's role:** the agent built the pages, then looked at them in a headless browser. That pass caught a weak keyword fallback for bios ("I want to learn Go" read as Go experience), which it fixed with tests.
 - **Commits:** see `git log --grep="Decision: D10"`
+- **Looking back:** _to fill in at the end_
+
+### D11. OpenAI as a second provider, behind the same trait
+
+- **When:** day 1
+- **Area:** agent feature, dependencies
+- **Context:** I have OpenAI keys as well as Anthropic ones, and wanted to be able to run the agent features on either.
+- **Options considered:** (a) Claude only; (b) a second client that implements the existing `LlmClient` trait; (c) a multi-provider crate.
+- **Choice:** (b). `OpenAiClient` calls Chat Completions with strict JSON-schema output. The provider is picked at startup: `BRIDGE_PROVIDER`, or whichever key is set, Anthropic first. A 429 for an empty quota maps to a non-retryable error, because retrying can't help; a plain 429 stays a retryable rate limit.
+- **Why:** D2 and D6 put every provider detail behind one trait, so the gateway, the tasks, their validators and fallbacks, and the chaos switch needed no change. The new client is tested against a local stand-in server. Trade-off: two request shapes to keep up to date, and prompts are tuned on one model and only checked on the other.
+- **Agent's role:** I asked for the OpenAI option. The agent checked that every task schema meets strict mode's rules, and made the client drop strict mode for a schema that doesn't, so a future task can't turn into a permanent fallback.
+- **Commits:** see `git log --grep="Decision: D11"`
 - **Looking back:** _to fill in at the end_
 
 ## Anything else
