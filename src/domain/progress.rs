@@ -88,14 +88,30 @@ pub struct Stats {
 }
 
 impl Stats {
+    /// Share of the estimated time already done. Never shows 0% once a step
+    /// is done, nor 100% while one is left.
     pub fn percent(&self) -> u32 {
-        (self.done_minutes * 100)
+        let raw = (self.done_minutes * 100)
             .checked_div(self.total_minutes)
-            .unwrap_or(100)
+            .unwrap_or(100);
+        match (self.done_steps, self.total_steps) {
+            (0, _) => raw,
+            (done, total) if done < total => raw.clamp(1, 99),
+            _ => 100,
+        }
     }
 }
 
 impl Journey {
+    /// Forgets completions, sessions and the last change. The learner's
+    /// preferred order stays: it is a choice, not progress.
+    pub fn reset_progress(&mut self) {
+        self.completed.clear();
+        self.sessions.clear();
+        self.last_change = None;
+        self.baseline_finish = None;
+    }
+
     pub fn is_done(&self, key: StepKey) -> bool {
         self.completed.contains_key(&key)
     }
@@ -341,5 +357,29 @@ mod tests {
         assert_eq!(json["baseline_finish"], "2027-02-01");
         let back: Journey = serde_json::from_value(json).unwrap();
         assert_eq!(back, journey);
+    }
+
+    #[test]
+    fn percent_never_hides_progress() {
+        let stats = |done_steps, done_minutes| Stats {
+            done_steps,
+            total_steps: 20,
+            done_minutes,
+            total_minutes: 7000,
+        };
+        assert_eq!(stats(0, 0).percent(), 0);
+        assert_eq!(stats(1, 30).percent(), 1);
+        assert_eq!(stats(19, 6990).percent(), 99);
+        assert_eq!(stats(10, 3500).percent(), 50);
+    }
+
+    #[test]
+    fn reset_clears_progress_but_keeps_nothing_stale() {
+        let mut journey = Journey::default();
+        journey.log_session(key(1, 1), 20, date!(2026 - 12 - 04));
+        journey.complete(key(1, 1), Evidence::SelfReport, date!(2026 - 12 - 04));
+        journey.reset_progress();
+        assert!(journey.completed.is_empty() && journey.sessions.is_empty());
+        assert!(journey.last_change.is_none());
     }
 }

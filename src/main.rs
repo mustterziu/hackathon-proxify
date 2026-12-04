@@ -66,7 +66,12 @@ fn llm_client() -> anyhow::Result<Arc<dyn LlmClient>> {
         }
         Provider::OpenAi => {
             let model = env("BRIDGE_MODEL").unwrap_or_else(|| openai::DEFAULT_MODEL.to_owned());
-            Arc::new(OpenAiClient::new(key, model).context("building the HTTP client")?)
+            let mut client = OpenAiClient::new(key, model).context("building the HTTP client")?;
+            // Any OpenAI-compatible server: a proxy, Azure, or a local model.
+            if let Some(url) = env("OPENAI_BASE_URL") {
+                client = client.with_base_url(url.trim_end_matches('/').trim_end_matches("/v1"));
+            }
+            Arc::new(client)
         }
     };
     tracing::info!(client = %client.label(), "agent connected");

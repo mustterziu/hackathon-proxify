@@ -186,6 +186,17 @@ impl App {
         Ok(learner)
     }
 
+    /// Starts the learner over: no completions or sessions, and a fresh
+    /// finish date to measure pace against. Skills and goal stay.
+    pub async fn reset_progress(&self, id: ProfileId) -> Result<Learner, AppError> {
+        let mut learner = self.learner(id).await?;
+        learner.journey.reset_progress();
+        let snapshot = self.snapshot(&learner)?;
+        learner.journey.baseline_finish = Some(snapshot.schedule.finish);
+        self.store.save(&learner).await?;
+        Ok(learner)
+    }
+
     /// The agent's note for a step. Agent answers are cached; fallbacks are
     /// not, so the next visit tries the agent again.
     pub async fn step_note(
