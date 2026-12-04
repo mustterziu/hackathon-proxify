@@ -1,0 +1,167 @@
+[
+  {
+    "id": "backend-go",
+    "title": "Backend Engineer (Go)",
+    "summary": "Builds HTTP services in Go, backed by PostgreSQL and shipped in containers.",
+    "requires": [
+      { "skill": "Golang", "level": 4 },
+      { "skill": "REST API", "level": 3 },
+      { "skill": "PostgreSQL", "level": 3 },
+      { "skill": "Docker", "level": 3 },
+      { "skill": "Microservices", "level": 2 },
+      { "skill": "Kubernetes", "level": 2 },
+      { "skill": "Git", "level": 3 }
+    ]
+  },
+  {
+    "id": "backend-node",
+    "title": "Backend Engineer (Node.js)",
+    "summary": "Builds typed Node.js APIs with a relational database and a real test suite.",
+    "requires": [
+      { "skill": "TypeScript", "level": 4 },
+      { "skill": "Node.js", "level": 4 },
+      { "skill": "Nest.js", "level": 3 },
+      { "skill": "PostgreSQL", "level": 3 },
+      { "skill": "REST API", "level": 3 },
+      { "skill": "Jest", "level": 3 },
+      { "skill": "Docker", "level": 2 }
+    ]
+  },
+  {
+    "id": "frontend-react",
+    "title": "Frontend Engineer (React)",
+    "summary": "Builds accessible React interfaces in TypeScript with a modern toolchain.",
+    "requires": [
+      { "skill": "React.js", "level": 4 },
+      { "skill": "TypeScript", "level": 3 },
+      { "skill": "HTML", "level": 3 },
+      { "skill": "CSS", "level": 3 },
+      { "skill": "Tailwind", "level": 2 },
+      { "skill": "Vite", "level": 2 },
+      { "skill": "Jest", "level": 2 }
+    ]
+  },
+  {
+    "id": "fullstack-next",
+    "title": "Full-stack Engineer (Next.js)",
+    "summary": "Owns features end to end: Next.js front and back, PostgreSQL, end-to-end tests.",
+    "requires": [
+      { "skill": "Next.js", "level": 4 },
+      { "skill": "React.js", "level": 4 },
+      { "skill": "TypeScript", "level": 3 },
+      { "skill": "PostgreSQL", "level": 3 },
+      { "skill": "Tailwind", "level": 2 },
+      { "skill": "Playwright", "level": 2 },
+      { "skill": "Docker", "level": 2 }
+    ]
+  },
+  {
+    "id": "java-spring",
+    "title": "Java Backend Engineer (Spring Boot)",
+    "summary": "Builds Spring Boot services that talk to each other over HTTP and queues.",
+    "requires": [
+      { "skill": "Java", "level": 4 },
+      { "skill": "Spring Boot", "level": 4 },
+      { "skill": "PostgreSQL", "level": 3 },
+      { "skill": "Microservices", "level": 3 },
+      { "skill": "Docker", "level": 3 },
+      { "skill": "RabbitMQ", "level": 2 },
+      { "skill": "Kubernetes", "level": 2 }
+    ]
+  },
+  {
+    "id": "dotnet",
+    "title": ".NET Backend Engineer",
+    "summary": "Builds C# services on .NET Core and runs them on Azure.",
+    "requires": [
+      { "skill": "C#", "level": 4 },
+      { "skill": ".NET Core", "level": 4 },
+      { "skill": "MSSQL", "level": 3 },
+      { "skill": "Azure", "level": 3 },
+      { "skill": "Microservices", "level": 2 },
+      { "skill": "Docker", "level": 2 }
+    ]
+  },
+  {
+    "id": "devops",
+    "title": "Cloud / DevOps Engineer",
+    "summary": "Runs the platform: Linux, containers, Kubernetes, infrastructure as code and CI.",
+    "requires": [
+      { "skill": "Linux", "level": 4 },
+      { "skill": "Docker", "level": 4 },
+      { "skill": "Kubernetes", "level": 4 },
+      { "skill": "Terraform", "level": 3 },
+      { "skill": "AWS", "level": 3 },
+      { "skill": "GitHub Actions", "level": 3 },
+      { "skill": "Bash", "level": 3 },
+      { "skill": "Grafana", "level": 2 }
+    ]
+  },
+  {
+    "id": "data-engineer",
+    "title": "Data Engineer",
+    "summary": "Builds pipelines in Python and SQL that land clean data where analysts need it.",
+    "requires": [
+      { "skill": "Python", "level": 4 },
+      { "skill": "SQL", "level": 4 },
+      { "skill": "Data Engineering", "level": 3 },
+      { "skill": "Pandas", "level": 3 },
+      { "skill": "PostgreSQL", "level": 3 },
+      { "skill": "AWS", "level": 2 },
+      { "skill": "Docker", "level": 2 }
+    ]
+  },
+  {
+    "id": "ai-engineer",
+    "title": "AI Engineer",
+    "summary": "Ships LLM features: prompts, retrieval, evaluation and the API around them.",
+    "requires": [
+      { "skill": "Python", "level": 4 },
+      { "skill": "AI Engineering", "level": 3 },
+      { "skill": "Prompt Engineering", "level": 3 },
+      { "skill": "RAG", "level": 3 },
+      { "skill": "FastAPI", "level": 3 },
+      { "skill": "LangChain", "level": 2 },
+      { "skill": "Machine Learning", "level": 2 }
+    ]
+  },
+  {
+    "id": "mobile-flutter",
+    "title": "Mobile Engineer (Flutter)",
+    "summary": "Builds cross-platform apps in Flutter with a Firebase backend.",
+    "requires": [
+      { "skill": "Dart", "level": 4 },
+      { "skill": "Flutter", "level": 4 },
+      { "skill": "Firebase", "level": 3 },
+      { "skill": "Mobile", "level": 3 },
+      { "skill": "REST API", "level": 2 },
+      { "skill": "Git", "level": 3 }
+    ]
+  },
+  {
+    "id": "qa-automation",
+    "title": "QA Automation Engineer",
+    "summary": "Automates browser and API tests and keeps them green in CI.",
+    "requires": [
+      { "skill": "Automation Testing", "level": 4 },
+      { "skill": "Playwright", "level": 3 },
+      { "skill": "TypeScript", "level": 3 },
+      { "skill": "Postman", "level": 3 },
+      { "skill": "QA", "level": 3 },
+      { "skill": "GitHub Actions", "level": 2 }
+    ]
+  },
+  {
+    "id": "php-laravel",
+    "title": "PHP Backend Engineer (Laravel)",
+    "summary": "Builds Laravel applications on MySQL with caching and background jobs.",
+    "requires": [
+      { "skill": "PHP", "level": 4 },
+      { "skill": "Laravel", "level": 4 },
+      { "skill": "MySQL", "level": 3 },
+      { "skill": "REST API", "level": 3 },
+      { "skill": "Redis", "level": 2 },
+      { "skill": "Docker", "level": 2 }
+    ]
+  }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Statically typed languages",
+    "skills": ["Java", "C#", "Kotlin", "Dart", "TypeScript", "Golang", "C++"],
+    "carries_over": "Types, interfaces, generics, compiler-driven refactoring and unit testing habits."
+  },
+  {
+    "name": "Dynamic languages",
+    "skills": ["Python", "PHP", "JavaScript"],
+    "carries_over": "Scripting, REPL-driven exploration, duck typing and package managers."
+  },
+  {
+    "name": "Relational databases",
+    "skills": ["SQL", "PostgreSQL", "MySQL", "MSSQL", "Oracle", "SQLite"],
+    "carries_over": "Joins, indexes, transactions and schema design. Dialects, tooling and locking behaviour differ."
+  },
+  {
+    "name": "Component UI frameworks",
+    "skills": ["React.js", "Vue.js", "Angular", "React Native"],
+    "carries_over": "Components, props, local state, reactivity and the render cycle."
+  },
+  {
+    "name": "Server web frameworks",
+    "skills": ["Express.js", "Nest.js", "FastAPI", "Django", "Flask", "Laravel", "Spring Boot", ".NET Core"],
+    "carries_over": "Routing, middleware, request validation, ORMs and dependency injection."
+  },
+  {
+    "name": "Cloud platforms",
+    "skills": ["AWS", "Azure", "Google Cloud"],
+    "carries_over": "IAM, compute, object storage, networking and managed databases. Names and consoles differ."
+  },
+  {
+    "name": "CI/CD systems",
+    "skills": ["GitHub Actions", "GitLab", "Jenkins", "Azure DevOps"],
+    "carries_over": "Pipelines as code, caching, artifacts, secrets and environments."
+  },
+  {
+    "name": "Test automation",
+    "skills": ["Jest", "Cypress", "Playwright", "Selenium", "Automation Testing"],
+    "carries_over": "Assertions, fixtures, selectors, flaky-test hygiene and running tests in CI."
+  },
+  {
+    "name": "Document and key-value stores",
+    "skills": ["MongoDB", "Firebase", "NoSQL", "Redis"],
+    "carries_over": "Denormalised data modelling, keys and access-pattern-first design."
+  },
+  {
+    "name": "Mobile platforms",
+    "skills": ["Flutter", "React Native", "Android", "iOS", "Mobile"],
+    "carries_over": "App lifecycle, navigation stacks, offline state and store releases."
+  },
+  {
+    "name": "Styling",
+    "skills": ["CSS", "Tailwind", "Bootstrap"],
+    "carries_over": "Box model, layout with flexbox and grid, responsive breakpoints."
+  },
+  {
+    "name": "LLM application work",
+    "skills": ["OpenAI API", "LangChain", "Prompt Engineering", "RAG", "AI Engineering"],
+    "carries_over": "Prompt design, context windows, retrieval, evaluation and cost control."
+  },
+  {
+    "name": "Python data stack",
+    "skills": ["Pandas", "NumPy", "Data Analytics"],
+    "carries_over": "Vectorised operations, dataframes and exploratory analysis."
+  },
+  {
+    "name": "BI tools",
+    "skills": ["Tableau", "Microsoft Power BI", "Data Analytics"],
+    "carries_over": "Data modelling for dashboards, measures and visual best practice."
+  }
+]

@@ -43,6 +43,42 @@ git log --oneline -- .worklog/README.md
 - **Commits:** see `git log --grep="Decision: D2"`
 - **Looking back:** _to fill in at the end_
 
+### D3. Parents are prerequisites, and one step is one level
+
+- **When:** day 1
+- **Area:** data, domain model
+- **Context:** `skills.json` only has names and parent links. Gap analysis and the path need prerequisites, levels and time estimates that the graph doesn't have.
+- **Options considered:** (a) hand-write a prerequisite list per skill; (b) treat the parent link as "learn the basics of the parent first"; (c) ask the LLM for prerequisites at runtime.
+- **Choice:** (b). A goal skill pulls in every ancestor at level 2 (Beginner). The path has one step per missing level, so "Golang 1 → 4" is four steps. Estimates come from a fixed table (2, 6, 15, 30, 60 hours to reach levels 1 to 5), scaled down for child skills because they build on the parent.
+- **Why:** it uses the graph we were given, stays deterministic, and needs no extra data entry. Per-level steps keep each step small enough to check and give progress a fine grain. Trade-off: some parent links are odd as prerequisites (Kotlin's parent is Android), and the hour table is a rough guess, not research.
+- **Agent's role:** the agent proposed per-level steps. The tests it wrote caught two bugs in its own dependency code (level 1 depending on itself, and prerequisites not following a reordered step), which it fixed before the first commit of this code.
+- **Commits:** see `git log --grep="Decision: D3"`
+- **Looking back:** _to fill in at the end_
+
+### D4. "What you can skip" comes from curated transfer groups
+
+- **When:** day 1
+- **Area:** domain model
+- **Context:** One of the challenge's prompts is a tool that tells you what to skip because you already know it from another language. The graph has no notion of "similar skills".
+- **Options considered:** (a) siblings in the graph count as similar; (b) a small hand-written file of transfer groups (relational databases, component UI frameworks, server web frameworks and so on); (c) ask the LLM every time.
+- **Choice:** (b) for the numbers, with the LLM adding the details on top (D2). Knowing a related skill at level 4 halves the effort for steps up to level 4, and makes levels 1 and 2 "skippable": prove it with a quick check instead of studying.
+- **Why:** siblings in this graph are too mixed to mean anything (JavaScript's children include TypeScript, Jest and JSON). A data file is easy to review and keeps estimates stable between runs. Trade-off: the groups are my judgement and only cover skills in the graph, so custom skills carry their own `related` list.
+- **Agent's role:** the agent drafted the groups; I trimmed the language groups so that knowing one language doesn't discount every other one.
+- **Commits:** see `git log --grep="Decision: D4"`
+- **Looking back:** _to fill in at the end_
+
+### D5. The schedule always starts from today
+
+- **When:** day 1
+- **Area:** domain model
+- **Context:** The path has to fit into a short daily slot, like the 20 minutes before standup, and still work after a missed day.
+- **Options considered:** (a) assign steps to fixed calendar dates and mark missed ones overdue; (b) recompute the schedule from today on every view and compare the finish date with the one the learner last saw.
+- **Choice:** (b). A missed day moves the finish date, shown as "behind by N days", with an optional catch-up of a few extra minutes a day for a week. Nothing turns red and nothing needs rescheduling.
+- **Why:** overdue lists punish exactly the people who are already struggling to find time. Recomputing is cheap because the schedule is a pure function. Trade-off: no fixed calendar commitments.
+- **Agent's role:** the agent suggested the baseline comparison so "behind" has a precise meaning.
+- **Commits:** see `git log --grep="Decision: D5"`
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 _Filled in at the end._
