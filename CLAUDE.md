@@ -13,7 +13,7 @@ Bridge is a Rust web service that turns a developer's current skills and a goal 
 - `src/domain/`: pure logic. Skill graph, profiles, gap analysis, path planning, schedule, progress. No I/O, no async, no LLM. Everything here is unit tested.
 - `src/agent/`: the LLM layer. `LlmClient` trait, the Anthropic and OpenAI HTTP clients, a scripted fake, the chaos wrapper, and the `Agent` gateway (timeout, retry, schema validation, repair, circuit breaker, fallback). Each feature is an `AgentTask` with a prompt, a JSON schema, a validator and a deterministic fallback.
 - `src/store.rs`: SQLite persistence (profiles as JSON documents).
-- `src/web/`: axum routes. `api.rs` is JSON, `pages.rs` is the HTML UI (askama templates in `templates/`).
+- `src/web/`: axum routes. `api.rs` is JSON; `pages/` is the HTML UI, one module per area (askama templates in `templates/`).
 - `data/`: the starter kit's `skills.json`, plus role templates and transfer groups we wrote.
 
 ## Rules
