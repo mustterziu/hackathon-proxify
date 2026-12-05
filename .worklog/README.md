@@ -176,7 +176,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Choice:** (c), through an exhaustive `LlmError::is_outage`, so a new error variant can't compile until it's classified. The recorder now reads the call journal before the chaos segment, and with AI on it writes no MP4 if any answer fell back.
 - **Why:** the breaker is there so a dead API costs nothing. A bad answer already gets a repair round and its own fallback. With seven per-task counters, a dead API could take 21 failed calls to notice instead of three. Trade-off: a model that answers every task badly is still called, at most twice per request.
 - **Agent's role:** I asked for another audit against the judging rules. The agent found this with a test of its own recorder, proposed (c), ran both cases against the stand-in, and deleted those test videos: only real model answers go in the demo.
-- **Commits:** _filled in after the commit_
+- **Commits:** ea4ad3a, ee4caab
 - **Looking back:** _to fill in at the end_
 
 ## Anything else
