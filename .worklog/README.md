@@ -187,7 +187,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Choice:** (c). `guard-git.sh` blocks force pushes, rebases, amends, new branches, forced adds and staging `.env` or database files, and tells the agent why. `rustfmt.sh` formats each Rust file the agent writes. `test-guard.sh` checks 21 commands it must block or allow, and runs in CI.
 - **Why:** a hook runs every time, however long the session. Trade-off: it reads commands as text, so an unusual spelling could slip past; the instructions and review still back it up.
 - **Agent's role:** I asked for the jury's view of the entry. The agent noticed the rules had no enforcement, wrote the hooks and their tests, and kept the allowed list to the commands this project uses every day.
-- **Commits:** _filled in after the commit_
+- **Commits:** 0546bc7
 - **Looking back:** _to fill in at the end_
 
 ## Anything else
