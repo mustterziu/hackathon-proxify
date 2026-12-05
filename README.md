@@ -97,7 +97,7 @@ Every model call goes through one gateway (`src/agent/gateway.rs`). Each feature
 1. gives each attempt a fixed time budget and does not retry after a timeout, because the learner has already waited;
 2. retries once on 429, 5xx, 529 and dropped connections;
 3. when the answer doesn't parse or fails validation, sends the validator's message back to the model for one repair round;
-4. opens a circuit breaker after three failed calls, for 60 seconds, so a dead API costs nothing;
+4. opens a circuit breaker for 60 seconds after three calls in a row hit an outage (timeouts, 429, 5xx, network or HTTP errors), so a dead API costs nothing. A bad answer doesn't count: the API is up, so only that call falls back and the other features keep the model;
 5. otherwise returns the task's fallback, which is always a useful answer: rule-based notes, a self-check instead of a graded quiz, a keyword scan of your bio.
 
 Model output is never trusted: skill names are checked against the graph, levels are clamped, list lengths are capped, and anything that doesn't fit is rejected and repaired or replaced. Every result carries its source, which the UI shows as a badge.

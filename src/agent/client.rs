@@ -69,6 +69,22 @@ impl LlmError {
             LlmError::NotConfigured | LlmError::Timeout | LlmError::Refused => false,
         }
     }
+
+    /// The API is down, slow or turning requests away. Only these count
+    /// toward the circuit breaker: a refused, cut-off or empty answer means
+    /// the API is up and this one request went wrong.
+    pub fn is_outage(&self) -> bool {
+        match self {
+            LlmError::Timeout
+            | LlmError::Transport(_)
+            | LlmError::RateLimited
+            | LlmError::Overloaded
+            | LlmError::Http { .. } => true,
+            LlmError::NotConfigured | LlmError::Refused | LlmError::Truncated | LlmError::Empty => {
+                false
+            }
+        }
+    }
 }
 
 #[async_trait]

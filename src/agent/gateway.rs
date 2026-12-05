@@ -362,7 +362,15 @@ impl Agent {
             }
         };
 
-        self.lock_breaker().fail(Instant::now(), &self.policy);
+        // The breaker guards against a dead API, not a bad answer. When the
+        // API did answer, this task falls back alone and the others keep the model.
+        let mut breaker = self.lock_breaker();
+        if matches!(&reason, FailureReason::Llm(error) if error.is_outage()) {
+            breaker.fail(Instant::now(), &self.policy);
+        } else {
+            breaker.succeed();
+        }
+        drop(breaker);
         self.fall_back(task, reason, attempts, started, notes)
     }
 
@@ -570,12 +578,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn bad_answers_do_not_open_the_breaker() {
+        let client = Arc::new(Scripted::responder(|_| Ok("{oops".into())));
+        let agent = Agent::new(client.clone(), fast_policy());
+
+        for _ in 0..4 {
+            let outcome = agent.run(&EchoTask).await;
+            assert!(matches!(
+                outcome.source,
+                Source::Fallback {
+                    reason: FailureReason::Invalid(_),
+                    ..
+                }
+            ));
+        }
+        // Every call reached the model: two attempts each, none skipped.
+        assert_eq!(client.seen().len(), 8);
+        assert_eq!(agent.status().breaker, BreakerState::Closed { failures: 0 });
+    }
+
+    #[tokio::test]
     async fn refusals_are_not_retried() {
         let client = Arc::new(Scripted::replies([Err(LlmError::Refused)]));
         let agent = Agent::new(client.clone(), fast_policy());
         let outcome = agent.run(&EchoTask).await;
         assert_eq!(outcome.value.word, "fallback");
         assert_eq!(client.seen().len(), 1);
+        // The API answered, so it isn't an outage.
+        assert_eq!(agent.status().breaker, BreakerState::Closed { failures: 0 });
     }
 
     #[test]

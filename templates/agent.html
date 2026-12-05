@@ -40,7 +40,7 @@
       <li>{{ timeout_secs }} s budget per attempt; no retry after a timeout.</li>
       <li>One retry for 429, 5xx, 529 and dropped connections.</li>
       <li>One repair round when the answer doesn’t parse or fails validation.</li>
-      <li>After 3 failed calls the breaker opens for 60 s.</li>
+      <li>After 3 calls in a row that time out or get no healthy answer from the API, the breaker opens for 60 s. A bad answer only affects its own call.</li>
       <li>Then the task’s built-in answer. Never an error page.</li>
     </ul>
   </section>

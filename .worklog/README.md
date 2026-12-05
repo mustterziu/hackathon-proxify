@@ -1,11 +1,6 @@
 # Work log
 
-Decisions that shaped Bridge, and why. Each one has an ID, and every commit that carries a decision out ends with a `Decision: Dn` trailer.
-
-```
-git log --grep="Decision: D4" --oneline
-git log --oneline -- .worklog/README.md
-```
+Decisions that shaped Bridge, and why. Each one has an ID, and every commit that carries a decision out ends with a `Decision: Dn` trailer: `git log --grep="Decision: D4" --oneline` lists the commits for D4, and `git log --oneline -- .worklog/README.md` shows this file growing day by day.
 
 ## About your build
 
@@ -15,12 +10,11 @@ git log --oneline -- .worklog/README.md
 | Interface (API, CLI, UI, other) | Server-rendered web UI plus a JSON API |
 | Coding agent(s) and model(s) | Claude Code (cloud sessions) |
 | LLM used in the agent feature | Anthropic Claude via the Messages API, or OpenAI via Chat Completions (provider and model chosen at startup) |
-| Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D10); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph; a second LLM provider (D11); a with/without-AI table (D12) and side-by-side view on each step (D14); finish-sooner budgets; learner management |
+| Extensions built, if any | What you can skip (transfer credit, D4); an agent that argues about step order (D2); missed days and a demo clock (D5); a chaos switch for LLM failures (D8); goals in free text, with skills outside the starter graph; a second LLM provider (D11); a with/without-AI table (D12) and side-by-side view on each step (D14); finish-sooner budgets; learner management |
 
 ## Decisions
 
 ### D1. Build in Rust rather than Elixir
-
 - **When:** day 1
 - **Area:** stack
 - **Context:** My distance is far, so the allowed stacks are Rust and Elixir. Judges score how idiomatic the code is and how the agent feature behaves when an LLM call fails.
@@ -32,7 +26,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D2. Deterministic core, agent on top, never the other way round
-
 - **When:** day 1
 - **Area:** architecture
 - **Context:** The service must keep working when the LLM call fails, and scoring checks exactly that. An LLM that owns the plan can't fall back to anything.
@@ -44,7 +37,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D3. Parents are prerequisites, and one step is one level
-
 - **When:** day 1
 - **Area:** data, domain model
 - **Context:** `skills.json` only has names and parent links. Gap analysis and the path need prerequisites, levels and time estimates that the graph doesn't have.
@@ -56,7 +48,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D4. "What you can skip" comes from curated transfer groups
-
 - **When:** day 1
 - **Area:** domain model
 - **Context:** One of the challenge's prompts is a tool that tells you what to skip because you already know it from another language. The graph has no notion of "similar skills".
@@ -68,7 +59,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D5. The schedule always starts from today
-
 - **When:** day 1
 - **Area:** domain model
 - **Context:** The path has to fit into a short daily slot, like the 20 minutes before standup, and still work after a missed day.
@@ -80,7 +70,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D6. One gateway owns every LLM call, with a fixed failure policy
-
 - **When:** day 1
 - **Area:** agent feature, reliability
 - **Context:** Scoring looks at how the agent feature behaves when an LLM call fails. Six features call the model; handling failure six different ways would be fragile and hard to show.
@@ -92,7 +81,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D7. A small typed HTTP client instead of an SDK, with structured outputs
-
 - **When:** day 1
 - **Area:** agent feature, dependencies
 - **Context:** Anthropic has no official Rust SDK. Community crates exist but lag behind the API.
@@ -104,7 +92,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D8. A chaos switch, so failure handling is shown and not just claimed
-
 - **When:** day 1
 - **Area:** agent feature, demo
 - **Context:** The demo has to show what happens when an LLM call fails, and real failures don't happen on cue.
@@ -116,7 +103,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D9. One JSON document per learner in SQLite
-
 - **When:** day 1
 - **Area:** data
 - **Context:** A learner is a profile (skills, goal, overrides, custom skills) plus a journey (completions, sessions, preferred order, last change). It's always read and written as a whole.
@@ -128,7 +114,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D10. Server-rendered pages, with the source of every AI answer on screen
-
 - **When:** day 1
 - **Area:** interface, agent feature
 - **Context:** Judges need to see the five capabilities in a 3-minute video and run the service themselves. A separate frontend would double the build and the setup.
@@ -140,7 +125,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D11. OpenAI as a second provider, behind the same trait
-
 - **When:** day 1
 - **Area:** agent feature, dependencies
 - **Context:** I have OpenAI keys as well as Anthropic ones, and wanted to be able to run the agent features on either.
@@ -152,7 +136,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D12. Learner management in a second tab, and saying plainly what AI adds
-
 - **When:** day 1, after a full audit in a browser
 - **Area:** interface
 - **Context:** Learners could be created but not renamed, reset or deleted except from a crowded sidebar. The plan page held 21 steps, eight forms and the schedule at once. People running Bridge without a key could not tell which answers came from a model and what they were missing.
@@ -164,7 +147,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D13. Clippy's pedantic lints on, with reasons in the code
-
 - **When:** day 1, final audit against the judging rules
 - **Area:** tooling, code quality
 - **Context:** Judges score how idiomatic the code is. Default clippy was clean, but the pedantic group found 133 warnings, mostly `as` casts that could truncate and missing `#[must_use]`.
@@ -176,7 +158,6 @@ git log --oneline -- .worklog/README.md
 - **Looking back:** _to fill in at the end_
 
 ### D14. Show the AI and the built-in answer side by side
-
 - **When:** day 1, final audit
 - **Area:** agent feature, interface
 - **Context:** The brief asks to show how the LLM changes the experience. Badges said where an answer came from, but not what was different.
@@ -185,6 +166,17 @@ git log --oneline -- .worklog/README.md
 - **Why:** one screen in the video shows the agent's value directly. Trade-off: one more query parameter on the step page.
 - **Agent's role:** the agent proposed it while mapping each scoring criterion to a screen, and checked both views in a browser.
 - **Commits:** 5c07024
+- **Looking back:** _to fill in at the end_
+
+### D15. Only an outage opens the circuit breaker
+- **When:** day 2
+- **Area:** agent feature, failure handling
+- **Context:** A test of the demo recorder, against a stand-in API that sent bad JSON for one task (the note on a changed path), showed three bad answers opening the breaker, so the next step note fell back too while the API was answering fine. A captioned video would have hidden that.
+- **Options considered:** (a) keep counting every failed call; (b) one breaker per task; (c) count only outages (timeouts, network errors, 429, 5xx and other HTTP errors), and treat any answer, even a bad one, as proof the API is up.
+- **Choice:** (c), through an exhaustive `LlmError::is_outage`, so a new error variant can't compile until it's classified. The recorder now reads the call journal before the chaos segment, and with AI on it writes no MP4 if any answer fell back.
+- **Why:** the breaker is there so a dead API costs nothing. A bad answer already gets a repair round and its own fallback. With seven per-task counters, a dead API could take 21 failed calls to notice instead of three. Trade-off: a model that answers every task badly is still called, at most twice per request.
+- **Agent's role:** I asked for another audit against the judging rules. The agent found this with a test of its own recorder, proposed (c), ran both cases against the stand-in, and deleted those test videos: only real model answers go in the demo.
+- **Commits:** _filled in after the commit_
 - **Looking back:** _to fill in at the end_
 
 ## Anything else
