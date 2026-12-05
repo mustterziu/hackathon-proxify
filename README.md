@@ -6,6 +6,10 @@ Built for the Proxify "Go beyond your stack" hackathon.
 
 **Stack:** Rust 2024 (axum, askama, rusqlite, reqwest, tokio). **LLM:** Anthropic Claude (Messages API) or OpenAI (Chat Completions API), whichever key you set.
 
+![The plan for the demo learner: today's step with the time saved by TypeScript, the finish date and faster budgets, the learning path with skippable steps, and the gap analysis with the reason for each gap.](docs/img/plan.png)
+
+*The demo learner's plan, with no API key set: gaps, path, estimates and dates come from the skill graph, not from the model.*
+
 ## For judges: where to look
 
 | What is scored | Where it shows |
