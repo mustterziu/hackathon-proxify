@@ -30,6 +30,7 @@ Bridge is a Rust web service that turns a developer's current skills and a goal 
 
 - Work on `main` only; don't create branches. Commits are authored by the repository owner (`mustterziu`), set in the local git config, with no agent attribution lines.
 - Never rewrite, squash or force-push `main`.
+- `.claude/hooks/guard-git.sh` enforces these rules and blocks committing `.env` files or databases; `.claude/hooks/rustfmt.sh` formats every Rust file you edit. If the guard blocks a command, change the approach; don't work around the hook.
 
 ## Decision log
 

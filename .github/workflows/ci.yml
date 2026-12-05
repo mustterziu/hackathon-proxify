@@ -22,3 +22,5 @@ jobs:
       - run: cargo doc --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
+      # The agent's git guard: what it must block and what it must allow.
+      - run: .claude/hooks/test-guard.sh
