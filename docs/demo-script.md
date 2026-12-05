@@ -30,4 +30,6 @@ Backup if the API is slow during recording: run without a key. Every screen stil
 OPENAI_API_KEY=... BRIDGE_MODEL=gpt-4.1 scripts/demo/record.sh
 ```
 
+With a key, it also reads Bridge's call journal before the chaos segment. If any answer up to that point fell back to its built-in version, it names the task and the reason and writes no MP4, so the video never shows built-in answers under AI captions.
+
 It needs Node with Playwright and Chromium (`npm install --no-save playwright && npx playwright install chromium`) and ffmpeg. Without a key it still records, skips the AI-only comparison, and says in the captions that every answer is built-in.

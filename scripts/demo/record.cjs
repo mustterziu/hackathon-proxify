@@ -132,7 +132,9 @@ const CAPTION_CSS = `
 
   // Agent feature: the step note, and the comparison -----------------------
   await click('a:has-text("Start today’s session")');
-  if (aiOn) {
+  // The comparison link only appears when the model wrote the note. If it
+  // fell back, go on: the check at the end reports it and writes no MP4.
+  if (aiOn && await page.locator('a:has-text("Compare with the built-in answer")').count()) {
     await say('<b>Agent feature.</b> The note for this step is written for Ana’s background.', 2500);
     await click('a:has-text("Compare with the built-in answer")');
     await say('Same step, side by side: the model’s advice on the left, what everyone gets without a model on the right.', 4500);
@@ -214,6 +216,10 @@ const CAPTION_CSS = `
   await point('.today .note', 1800);
   mark('failure');
 
+  // Everything up to here should be the model's own work when AI is on. Read
+  // the call journal now, before the chaos switch breaks the model on purpose.
+  const { calls } = await (await page.request.get(BASE + '/api/agent')).json();
+
   // When the LLM fails -------------------------------------------------------------
   await page.goto(BASE + '/agent');
   await say('<b>When the LLM fails.</b> A chaos switch breaks the model on purpose: here, “overloaded”.', 1200);
@@ -236,4 +242,15 @@ const CAPTION_CSS = `
   const target_ = path.join(OUT, 'raw.webm');
   fs.renameSync(raw, target_);
   console.log(`raw video: ${target_}`);
+
+  // A captioned video can't show that a call quietly fell back, so check here:
+  // with AI on, every answer before the chaos segment must be the model's.
+  const fellBack = calls.filter(c => c.source.kind === 'fallback');
+  console.log(`agent calls before the chaos segment: ${calls.length - fellBack.length} from the model, ${fellBack.length} built-in`);
+  if (aiOn && fellBack.length) {
+    for (const c of fellBack.reverse()) console.error(`  ${c.task} fell back: ${c.attempts.join(' / ')}`);
+    console.error('AI is on but these answers are built-in, so the video would show them under AI captions.');
+    console.error('Check the provider on /agent and record again. No MP4 was written.');
+    process.exit(3);
+  }
 })().catch(e => { console.error(e); process.exit(1); });

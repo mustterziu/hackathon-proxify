@@ -6,8 +6,9 @@
 #
 # Needs node with playwright, and ffmpeg. Set OPENAI_API_KEY or
 # ANTHROPIC_API_KEY first to record with AI on; without a key the video
-# shows the built-in answers and says so. The key is read by the server
-# only and never written anywhere.
+# shows the built-in answers and says so. With a key, it fails without
+# writing an MP4 if any answer before the chaos segment fell back. The key
+# is read by the server only and never written anywhere.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
