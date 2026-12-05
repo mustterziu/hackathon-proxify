@@ -17,6 +17,11 @@ const LINES = require('./lines.cjs');
 const BASE = process.argv[2] || 'http://127.0.0.1:3000';
 const OUT = process.argv[3] || 'demo-video';
 const SIZE = { width: 1280, height: 720 };
+// For editing in video/ with Remotion: DEMO_SCALE=1.5 records the same
+// 1280x720 layout at 1920x1080 pixels (CSS zoom), and DEMO_CAPTIONS=off keeps
+// the captions out of the picture (timeline.json still has them).
+const SCALE = Number(process.env.DEMO_SCALE || 1);
+const CAPTIONS = process.env.DEMO_CAPTIONS !== 'off';
 const VOICE_DIR = process.env.DEMO_VOICE_DIR || '';
 const DURATIONS = VOICE_DIR ? JSON.parse(fs.readFileSync(path.join(VOICE_DIR, 'durations.json'), 'utf8')) : {};
 // Multiplies every pause. With a voice, the speech sets most of the pace.
@@ -62,8 +67,10 @@ const CAPTION_CSS = `
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const context = await browser.newContext({
-    viewport: SIZE,
-    recordVideo: { dir: OUT, size: SIZE },
+    // The video captures CSS pixels, so a sharper take needs a bigger
+    // viewport with the page zoomed back to the 1280 px layout.
+    viewport: { width: SIZE.width * SCALE, height: SIZE.height * SCALE },
+    recordVideo: { dir: OUT, size: { width: SIZE.width * SCALE, height: SIZE.height * SCALE } },
     colorScheme: 'light',
   });
   // The caption lives in sessionStorage, so it survives page loads.
@@ -80,7 +87,9 @@ const CAPTION_CSS = `
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
     else mount();
-  }, CAPTION_CSS);
+  }, CAPTION_CSS
+    + (CAPTIONS ? '' : '\n#demo-caption { display: none !important; }')
+    + (SCALE === 1 ? '' : `\nhtml { zoom: ${SCALE}; }`));
 
   const page = await context.newPage();
   // The video starts with the page; spoken lines are timed from here.

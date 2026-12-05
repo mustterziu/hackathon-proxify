@@ -49,3 +49,7 @@ OPENAI_API_KEY=... BRIDGE_MODEL=gpt-4.1 DEMO_VOICE_DIR=demo-video/voice scripts/
 ```
 
 A clip is only made again when its text or voice changes. The voice is synthetic; say so in the video description.
+
+### Final edit
+
+`video/` is a Remotion project that turns a take into the submission video: a title card, the recording in a browser frame with a chapter bar for the five capabilities, captions, the voice, and a closing card. Record the take with `DEMO_SCALE=1.5 DEMO_CAPTIONS=off` so it's 1080p without burned-in captions, then run `video/prepare.sh` and `video/render.sh`. Details in `video/README.md`.
