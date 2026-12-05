@@ -4,11 +4,16 @@ import { staticFile } from "remotion";
 // showed it, in ms from the start of the screen recording.
 export type Cue = { id: string; at: number };
 
+// A click or a field being typed into: when, and where in the recording's
+// 1920x1080 pixels.
+export type Pointer = { at: number; x: number; y: number; click: boolean };
+
 // What video/prepare.sh writes to public/demo/demo.json.
 export type Demo = {
   lines: Record<string, string>;
   durations: Record<string, number>;
   timeline: Cue[];
+  pointer?: Pointer[];
   screenMs: number;
 };
 
@@ -43,13 +48,13 @@ export const plan = (demo: Demo): Plan => {
   const intro = demo.timeline.find((cue) => cue.id.startsWith("intro"));
   const outro = demo.timeline.find((cue) => cue.id === "outro");
   const cues = demo.timeline.filter((cue) => cue !== intro && cue !== outro);
-  const trimMs = Math.max(0, (cues[0]?.at ?? 0) - 1200);
+  const trimMs = Math.max(0, (cues[0]?.at ?? 0) - 900);
   const endMs = outro ? outro.at + 300 : demo.screenMs;
   const spoken = (cue?: Cue) => (cue ? demo.durations[cue.id] ?? 0 : 0);
 
-  const titleFrames = toFrames(spoken(intro) + 1400) + FADE;
+  const titleFrames = toFrames(spoken(intro) + 900) + FADE;
   const screenFrames = toFrames(endMs - trimMs);
-  const outroFrames = toFrames(spoken(outro) + 3800) + FADE;
+  const outroFrames = toFrames(spoken(outro) + 2800) + FADE;
   return {
     intro,
     outro,

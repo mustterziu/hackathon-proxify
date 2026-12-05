@@ -38,7 +38,7 @@ The graded check uses questions the model writes on the spot, so the recorder an
 
 ### Narration
 
-`scripts/demo/narrate.sh` reads the same lines out loud with OpenAI text-to-speech (voice `coral` by default; `DEMO_VOICE` changes it), trims the silence and speeds each clip up a little. Point the recorder at the folder and it waits for each line to finish before moving on, then mixes the voice into the MP4:
+`scripts/demo/narrate.sh` reads the same lines out loud with OpenAI text-to-speech (voice `nova` with a warm delivery by default; `DEMO_VOICE` and `DEMO_VOICE_STYLE` change them), trims the silence and speeds each clip up a little. The speech model sometimes drops the end of a line, so each new clip is transcribed and made again until it has every word. Point the recorder at the folder and it waits for each line to finish before moving on, then mixes the voice into the MP4:
 
 ```bash
 OPENAI_API_KEY=... scripts/demo/narrate.sh demo-video/voice
@@ -52,4 +52,4 @@ A clip is only made again when its text or voice changes. The voice is synthetic
 
 ### Final edit
 
-`video/` is a Remotion project that turns a take into the submission video: a title card, the recording in a browser frame with a chapter bar for the five capabilities, captions, the voice, and a closing card. Record the take with `DEMO_SCALE=1.5 DEMO_CAPTIONS=off` so it's 1080p without burned-in captions, then run `video/prepare.sh` and `video/render.sh`. Details in `video/README.md`.
+`video/` is a Remotion project that turns a take into the submission video: a title card, the recording in a browser frame with a chapter bar for the five capabilities, captions, the voice, and a closing card. Record the take with `DEMO_SCALE=1.5 DEMO_CAPTIONS=off DEMO_CAPTURE=frames` so it's a sharp 1080p at 30 fps without burned-in captions, then run `video/prepare.sh` and `video/render.sh`. Details in `video/README.md`.

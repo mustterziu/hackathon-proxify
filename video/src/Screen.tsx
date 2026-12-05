@@ -8,6 +8,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { Cursor } from "./Cursor";
 import { chapterOf, CHAPTERS, Cue, Demo, Plan, toFrames } from "./data";
 import { COLORS, Logo, MONO, Stage } from "./theme";
 
@@ -63,12 +64,15 @@ export const Screen: React.FC<{ demo: Demo; plan: Plan }> = ({ demo, plan }) => 
         }}
       >
         <BrowserBar />
-        <Video
-          src={staticFile("demo/screen.webm")}
-          trimBefore={toFrames(plan.trimMs)}
-          muted
-          style={{ width: SCREEN.width, height: SCREEN.height, display: "block" }}
-        />
+        <div style={{ position: "relative", width: SCREEN.width, height: SCREEN.height }}>
+          <Video
+            src={staticFile("demo/screen.webm")}
+            trimBefore={toFrames(plan.trimMs)}
+            muted
+            style={{ width: SCREEN.width, height: SCREEN.height, display: "block" }}
+          />
+          <Cursor points={demo.pointer ?? []} ms={ms} scale={SCREEN.width / 1920} />
+        </div>
       </Interactive.Div>
       {current ? (
         <Caption

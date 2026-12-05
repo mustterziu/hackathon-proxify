@@ -8,7 +8,7 @@
 # Make the take first, without burned-in captions and at 1080p:
 #
 #   DEMO_VOICE_DIR=demo-video/voice DEMO_SCALE=1.5 DEMO_CAPTIONS=off \
-#     scripts/demo/record.sh demo-video/clean
+#     DEMO_CAPTURE=frames scripts/demo/record.sh demo-video/clean
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -35,8 +35,10 @@ node -e '
   const timeline = JSON.parse(fs.readFileSync(`${take}/timeline.json`, "utf8"));
   const all = require(require("path").resolve("../scripts/demo/lines.cjs"));
   const spoken = JSON.parse(fs.readFileSync(`${voice}/durations.json`, "utf8"));
+  const pointerFile = `${take}/pointer.json`;
+  const pointer = fs.existsSync(pointerFile) ? JSON.parse(fs.readFileSync(pointerFile, "utf8")) : [];
   const lines = {}, durations = {};
   for (const { id } of timeline) { lines[id] = all[id]; durations[id] = spoken[id]; }
-  fs.writeFileSync(`${out}/demo.json`, JSON.stringify({ lines, durations, timeline, screenMs: Number(screenMs) }, null, 1));
+  fs.writeFileSync(`${out}/demo.json`, JSON.stringify({ lines, durations, timeline, pointer, screenMs: Number(screenMs) }, null, 1));
 ' "$TAKE" "$VOICE" "$OUT" "$SCREEN_MS"
 echo "prepared $OUT: $(jq '.timeline | length' "$OUT/demo.json") lines, screen $((SCREEN_MS / 1000)) s"
