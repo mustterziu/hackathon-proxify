@@ -23,7 +23,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** LiveView and OTP supervision are a great fit for failure handling, but the toolchain wasn't in my environment and I'd be learning OTP idioms and LiveView at the same time. Rust's `Result` and enums make every LLM failure mode a value the compiler forces me to handle, which is exactly the thing being scored. One `cargo run` also makes it easy for judges to start. Trade-off: slower compile loop and more ceremony around async and shared state.
 - **Agent's role:** I gave the agent the two allowed stacks and the scoring rules and left the pick to it. It chose Rust for the reasons above.
 - **Commits:** d943b45
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Right call. The payoff showed in D15: `is_outage` is an exhaustive match, so a new error variant can't build until it's classified. The cost was compile time, mostly felt while re-recording the demo, not in the code.
 
 ### D2. Deterministic core, agent on top, never the other way round
 - **When:** day 1
@@ -34,7 +34,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** The core is testable without a network and always gives an answer. The agent makes that answer personal, but can never leave the user without one. Trade-off: the LLM can't invent structure the graph doesn't have, so custom skills need an explicit path into the graph.
 - **Agent's role:** the agent proposed the split after reading the scoring rules, which name LLM failure handling explicitly. I asked it to aim for a winning entry; it read that as "optimise for what is scored".
 - **Commits:** d943b45
-- **Looking back:** _to fill in at the end_
+- **Looking back:** It held for the whole build. In the final recording, with the model broken on purpose, every screen still answered, and the free-text goal worked because the model only proposes skills and the graph decides.
 
 ### D3. Parents are prerequisites, and one step is one level
 - **When:** day 1
@@ -45,7 +45,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** it uses the graph we were given, stays deterministic, and needs no extra data entry. Per-level steps keep each step small enough to check and give progress a fine grain. Trade-off: some parent links are odd as prerequisites (Kotlin's parent is Android), and the hour table is a rough guess, not research.
 - **Agent's role:** the agent proposed per-level steps. The tests it wrote caught two bugs in its own dependency code (level 1 depending on itself, and prerequisites not following a reordered step), which it fixed before the first commit of this code.
 - **Commits:** 5e3b420
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Per-level steps worked: each one is small enough for a three-question check. The odd parent links are still there; a short file of prerequisite overrides would be the next fix.
 
 ### D4. "What you can skip" comes from curated transfer groups
 - **When:** day 1
@@ -56,7 +56,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** siblings in this graph are too mixed to mean anything (JavaScript's children include TypeScript, Jest and JSON). A data file is easy to review and keeps estimates stable between runs. Trade-off: the groups are my judgement and only cover skills in the graph, so custom skills carry their own `related` list.
 - **Agent's role:** the agent drafted the groups and split languages into typed and dynamic groups, so that knowing one language doesn't discount every other one.
 - **Commits:** 5e3b420
-- **Looking back:** _to fill in at the end_
+- **Looking back:** The most visible idea in the demo: "−1 h thanks to Java (L4)" explains transfer in one glance. The groups need review whenever the graph grows.
 
 ### D5. The schedule always starts from today
 - **When:** day 1
@@ -67,7 +67,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** overdue lists punish exactly the people who are already struggling to find time. Recomputing is cheap because the schedule is a pure function. Trade-off: no fixed calendar commitments.
 - **Agent's role:** the agent suggested the baseline comparison so "behind" has a precise meaning.
 - **Commits:** 5e3b420
-- **Looking back:** _to fill in at the end_
+- **Looking back:** It reads as help, not a warning: "2 days behind plan" with an optional catch-up. The demo clock was essential, since a missed day can't otherwise be shown in three minutes.
 
 ### D6. One gateway owns every LLM call, with a fixed failure policy
 - **When:** day 1
@@ -78,7 +78,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** each new feature gets the same guarantees for free, and the gateway is tested once with a scripted client (retry, repair, timeout, breaker open and recovery, refusal, missing key). Trade-off: a little more ceremony per feature, since each needs its own fallback.
 - **Agent's role:** the agent designed the trait and wrote the gateway tests before wiring it into handlers.
 - **Commits:** daf05ff
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Paid off twice: the seventh task (the note on a changed path) needed no failure code of its own, and when the breaker rule was wrong (D15) the fix was in one place.
 
 ### D7. A small typed HTTP client instead of an SDK, with structured outputs
 - **When:** day 1
@@ -89,7 +89,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** the surface we need is one endpoint. Owning it means we map every status code and stop reason to an `LlmError` variant ourselves. Trade-off: we track API changes by hand.
 - **Agent's role:** the agent read the current API reference for the request shape and error codes before writing the client.
 - **Commits:** daf05ff
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Fine for one endpoint per provider. The real work was keeping strict-schema rules straight across two providers (D11), not the HTTP code.
 
 ### D8. A chaos switch, so failure handling is shown and not just claimed
 - **When:** day 1
@@ -100,7 +100,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** each mode exercises a different branch of the gateway (no retry, retry, repair round, validation), and the same wrapper is used in the gateway tests. Trade-off: a debug feature lives in the production binary, clearly labelled.
 - **Agent's role:** the agent proposed this after mapping the scoring rules to what a 3-minute video can show.
 - **Commits:** daf05ff
-- **Looking back:** _to fill in at the end_
+- **Looking back:** The most useful demo tool: the failure segment in the video is real, not staged, and the same wrapper drives the gateway tests.
 
 ### D9. One JSON document per learner in SQLite
 - **When:** day 1
@@ -111,7 +111,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** the domain types already serialise with serde, so storage stays a thin layer and the schema can evolve with `#[serde(default)]`. SQLite gives atomic writes and needs no server for judges. Trade-off: no querying across learners, which nothing needs. Only agent answers are cached, never fallbacks, so the next visit retries the agent.
 - **Agent's role:** the agent proposed the document model after checking that no feature needs cross-learner queries.
 - **Commits:** e8de98d
-- **Looking back:** _to fill in at the end_
+- **Looking back:** No regrets: the learner document changed several times with `#[serde(default)]`, and the database never needed a second migration.
 
 ### D10. Server-rendered pages, with the source of every AI answer on screen
 - **When:** day 1
@@ -122,7 +122,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** templates are checked at compile time, so a renamed field breaks the build instead of a page. The badge makes failure handling visible on every screen, not only on the status page. Trade-off: no live updates; each action is a full page load, which is fast enough here.
 - **Agent's role:** the agent built the pages, then looked at them in a headless browser. That pass caught a weak keyword fallback for bios ("I want to learn Go" read as Go experience), which it fixed with tests.
 - **Commits:** 10b3fdd
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Right for a short demo: every screen is a real page a script can drive, and the badge does the explaining. Smooth page changes came later from CSS view transitions, still without a framework.
 
 ### D11. OpenAI as a second provider, behind the same trait
 - **When:** day 1
@@ -133,7 +133,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** D2 and D6 put every provider detail behind one trait, so the gateway, the tasks, their validators and fallbacks, and the chaos switch needed no change. The new client is tested against a local stand-in server. Trade-off: two request shapes to keep up to date, and prompts are tuned on one model and only checked on the other.
 - **Agent's role:** I asked for the OpenAI option. The agent checked that every task schema meets strict mode's rules, and made the client drop strict mode for a schema that doesn't, so a future task can't turn into a permanent fallback.
 - **Commits:** f7aad4e
-- **Looking back:** _to fill in at the end_
+- **Looking back:** It mattered more than planned: the demo video runs on OpenAI. Meeting strict mode's rules (closed schemas, every field required) took more care than the client itself.
 
 ### D12. Learner management in a second tab, and saying plainly what AI adds
 - **When:** day 1, after a full audit in a browser
@@ -144,7 +144,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** management sits one click from the learner it belongs to, with no new page type to learn, and the daily screen gets shorter. The comparison is honest about the fallbacks instead of hiding them. Trade-off: this reverses D10's "no JavaScript", for a script that only adds feedback. Model text is still escaped; only backticks become `<code>`.
 - **Agent's role:** the agent walked every page in a headless browser on desktop and phone, with a fake OpenAI server and with no key, and listed the problems. I asked for a way to manage learners that didn't make the app heavier; the agent proposed the tabs.
 - **Commits:** b224944
-- **Looking back:** _to fill in at the end_
+- **Looking back:** The tabs kept the plan short enough to show in a few scrolls, and the with/without-AI panel answers the first question anyone running without a key asks.
 
 ### D13. Clippy's pedantic lints on, with reasons in the code
 - **When:** day 1, final audit against the judging rules
@@ -155,7 +155,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** `#[expect]` fails the build once the reason no longer applies, so an exception can't quietly outlive its cause. Trade-off: some ceremony around casts that were in practice safe.
 - **Agent's role:** I asked for a final audit against the scoring rules. The agent measured the pedantic warnings, proposed (c), and wrote the convention into `CLAUDE.md` so later sessions keep it.
 - **Commits:** 5c07024, 555ea75
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Worth it: the pedantic pass found casts that could really truncate, and after the one CI break from a moving "stable", the pinned toolchain kept CI and local builds in step.
 
 ### D14. Show the AI and the built-in answer side by side
 - **When:** day 1, final audit
@@ -166,7 +166,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** one screen in the video shows the agent's value directly. Trade-off: one more query parameter on the step page.
 - **Agent's role:** the agent proposed it while mapping each scoring criterion to a screen, and checked both views in a browser.
 - **Commits:** 5c07024
-- **Looking back:** _to fill in at the end_
+- **Looking back:** The clearest ten seconds of the video: the model's value is shown, not claimed.
 
 ### D15. Only an outage opens the circuit breaker
 - **When:** day 2
@@ -177,7 +177,7 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** the breaker is there so a dead API costs nothing. A bad answer already gets a repair round and its own fallback. With seven per-task counters, a dead API could take 21 failed calls to notice instead of three. Trade-off: a model that answers every task badly is still called, at most twice per request.
 - **Agent's role:** I asked for another audit against the judging rules. The agent found this with a test of its own recorder, proposed (c), ran both cases against the stand-in, and deleted those test videos: only real model answers go in the demo.
 - **Commits:** ea4ad3a, ee4caab
-- **Looking back:** _to fill in at the end_
+- **Looking back:** This should have been the rule from day 1. Counting bad answers as outages looked safe in unit tests and only showed up against a realistic API, which is a good argument for testing the demo itself.
 
 ### D16. Hooks enforce the brief's rules, not just the instructions
 - **When:** day 2
@@ -188,8 +188,8 @@ Decisions that shaped Bridge, and why. Each one has an ID, and every commit that
 - **Why:** a hook runs every time, however long the session. Trade-off: it reads commands as text, so an unusual spelling could slip past; the instructions and review still back it up.
 - **Agent's role:** I asked for the jury's view of the entry. The agent noticed the rules had no enforcement, wrote the hooks and their tests, and kept the allowed list to the commands this project uses every day.
 - **Commits:** 0546bc7
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Cheap insurance: it never got in the way of normal work, and the CI test keeps the block list honest.
 
 ## Anything else
 
-_Filled in at the end._
+The demo video is a script, not a screen capture by hand: `scripts/demo/record.sh` drives a real run of Bridge in a browser, refuses to write a video if any answer before the chaos segment came from a fallback, and `video/` (Remotion) adds the frame, chapters, captions and cursor. The narration is an AI voice, generated from the same lines as the captions and checked by transcription. Session logs, with private details removed, are in `.worklog/sessions/`.
