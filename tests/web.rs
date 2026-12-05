@@ -556,3 +556,26 @@ async fn finishing_a_step_says_what_comes_next() {
     assert_eq!(status, StatusCode::OK);
     assert!(!plan.contains("is done."));
 }
+
+#[tokio::test]
+async fn editing_gaps_returns_to_the_gap_section() {
+    let app = app_with(Arc::new(good_model()), ChaosSwitch::default());
+    let learner = demo(&app).await;
+    let (_, page) = get(&app, &learner).await;
+    assert!(page.contains(r#"id="gaps""#));
+    let at = page.find("/gaps/").unwrap();
+    let remove = page[..at].rfind('"').unwrap() + 1;
+    let action = &page[remove..page[at..].find('"').unwrap() + at];
+    assert!(
+        action.ends_with("/remove"),
+        "unexpected form action {action}"
+    );
+
+    let (status, _, location) = post_form(&app, action, "").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location.unwrap(), format!("{learner}#gaps"));
+    let (status, _, location) =
+        post_form(&app, &format!("{learner}/gaps/add"), "skill=Redis&level=3").await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(location.unwrap(), format!("{learner}#gaps"));
+}

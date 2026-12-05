@@ -388,3 +388,6 @@ button:active, .button:active { transform: translateY(1px) scale(.985); }
   button.primary, .button.primary, .path li.next a::before, .chip:hover { color: var(--bg); }
   button.primary, .button.primary { box-shadow: none; }
 }
+
+/* Gap edits return to #gaps; keep it clear of the sticky header. */
+#gaps { scroll-margin-top: 4.5rem; }

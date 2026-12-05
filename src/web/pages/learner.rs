@@ -185,7 +185,7 @@ pub async fn add_gap(
     let form = fields(form);
     let name = form.get("skill").to_owned();
     if name.is_empty() {
-        return back(id);
+        return back_to_gaps(id);
     }
     let level = form.level("level");
     let catalog = app.catalog.clone();
@@ -199,7 +199,7 @@ pub async fn add_gap(
         Ok(())
     })
     .await?;
-    back(id)
+    back_to_gaps(id)
 }
 
 pub async fn remove_gap(
@@ -216,7 +216,7 @@ pub async fn remove_gap(
         Ok(())
     })
     .await?;
-    back(id)
+    back_to_gaps(id)
 }
 
 pub async fn restore_gap(
@@ -231,5 +231,10 @@ pub async fn restore_gap(
         Ok(())
     })
     .await?;
-    back(id)
+    back_to_gaps(id)
+}
+
+/// After a gap edit, back to the gap table rather than the top of the plan.
+fn back_to_gaps(id: ProfileId) -> PageResult {
+    to(format!("/learners/{id}#gaps"))
 }
