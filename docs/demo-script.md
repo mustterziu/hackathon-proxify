@@ -24,7 +24,7 @@ Backup if the API is slow during recording: run without a key. Every screen stil
 
 ## Recording it automatically
 
-`scripts/demo/record.sh` plays this script in a headless browser and writes `demo-video/bridge-demo.mp4`, with the lines above as on-screen captions instead of narration. It starts Bridge on a fresh database, so your own data isn't touched, and fails if the video runs over 3:00 (`DEMO_PACE=0.8` speeds up the pauses).
+`scripts/demo/record.sh` plays this script in a headless browser and writes `demo-video/bridge-demo.mp4`, with the lines from `scripts/demo/lines.cjs` as on-screen captions. It starts Bridge on a fresh database, so your own data isn't touched, and fails if the video runs over 3:00 (`DEMO_PACE=0.8` speeds up the pauses).
 
 ```bash
 OPENAI_API_KEY=... BRIDGE_MODEL=gpt-4.1 scripts/demo/record.sh
@@ -33,3 +33,19 @@ OPENAI_API_KEY=... BRIDGE_MODEL=gpt-4.1 scripts/demo/record.sh
 With a key, it also reads Bridge's call journal before the chaos segment. If any answer up to that point fell back to its built-in version, it names the task and the reason and writes no MP4, so the video never shows built-in answers under AI captions.
 
 It needs Node with Playwright and Chromium (`npm install --no-save playwright && npx playwright install chromium`) and ffmpeg. Without a key it still records, skips the AI-only comparison, and says in the captions that every answer is built-in.
+
+The graded check uses questions the model writes on the spot, so the recorder answers from a small bank of Go-versus-Java answers picked by keyword. It logs the questions and the score; a take where the grader says "not yet" still records, with a caption that says so.
+
+### Narration
+
+`scripts/demo/narrate.sh` reads the same lines out loud with OpenAI text-to-speech (voice `coral` by default; `DEMO_VOICE` changes it), trims the silence and speeds each clip up a little. Point the recorder at the folder and it waits for each line to finish before moving on, then mixes the voice into the MP4:
+
+```bash
+OPENAI_API_KEY=... scripts/demo/narrate.sh demo-video/voice
+```
+
+```bash
+OPENAI_API_KEY=... BRIDGE_MODEL=gpt-4.1 DEMO_VOICE_DIR=demo-video/voice scripts/demo/record.sh demo-video/ai
+```
+
+A clip is only made again when its text or voice changes. The voice is synthetic; say so in the video description.
