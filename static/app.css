@@ -325,3 +325,66 @@ button.icon:hover { color: var(--bad); }
   .card { padding: 1rem; }
   .head-stats { min-width: 0; width: 100%; }
 }
+
+/* motion and depth: page fades, a gentle rise, cards that lift. Off for reduced motion. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+.top { view-transition-name: top; }
+html { scroll-behavior: smooth; }
+h1, h2, .lead { text-wrap: balance; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fill { from { transform: scaleX(0); } }
+main > *, .layout > * > .card, .cards > *, .how li { animation: rise .35s ease-out both; }
+.layout > * > .card:nth-child(2), .cards > :nth-child(2), .how li:nth-child(2) { animation-delay: .04s; }
+.layout > :nth-child(2) > .card, .cards > :nth-child(3), .how li:nth-child(3) { animation-delay: .08s; }
+.cards > :nth-child(n+4), .how li:nth-child(4) { animation-delay: .12s; }
+.progress span { transform-origin: left; animation: fill .7s cubic-bezier(.2, .7, .2, 1) both .1s; }
+
+.grad {
+  background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 55%, var(--ai));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero { position: relative; isolation: isolate; }
+.hero::before {
+  content: ""; position: absolute; z-index: -1; inset: -1.5rem 0 auto; height: 22rem; pointer-events: none;
+  /* Each ellipse fades out before it reaches the box edge, so no seam shows. */
+  background:
+    radial-gradient(ellipse 28% 44% at 30% 48%, color-mix(in srgb, var(--accent) 13%, transparent), transparent),
+    radial-gradient(ellipse 24% 40% at 72% 42%, color-mix(in srgb, var(--ai) 11%, transparent), transparent);
+}
+.how li { transition: transform .18s, box-shadow .18s, border-color .18s; }
+.how li:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.learner-card { transition: transform .18s, box-shadow .18s, border-color .18s; }
+.learner-card:hover { transform: translateY(-2px); }
+
+button.primary, .button.primary {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--accent-2)));
+  box-shadow: 0 1px 2px rgba(49, 87, 213, .25), 0 6px 16px -6px rgba(49, 87, 213, .45);
+}
+button, .button { transition: border-color .12s, filter .12s, background .12s, transform .12s, box-shadow .12s; }
+button:active, .button:active { transform: translateY(1px) scale(.985); }
+.chip { transition: background .15s, color .15s, border-color .15s; }
+.chip:hover { background: var(--accent); color: #fff; }
+.path li a { transition: background .15s; }
+.path li.next a::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+
+.badge.ai::before { content: "✦ "; }
+.ai-pill.on .dot { animation: glow 2.4s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ok) 12%, transparent); } }
+
+/* Empty rows in the skills table stay quiet until used. */
+.skills-input tr:has(input[name="skill"]:placeholder-shown) { opacity: .55; transition: opacity .15s; }
+.skills-input tr:has(input[name="skill"]:placeholder-shown):focus-within,
+.skills-input tr:has(input[name="skill"]:placeholder-shown):hover { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Light accent in dark mode: dark text on it, for contrast. */
+  button.primary, .button.primary, .path li.next a::before, .chip:hover { color: var(--bg); }
+  button.primary, .button.primary { box-shadow: none; }
+}
